@@ -77,6 +77,35 @@ client instead, see `tool/generate_api.sh` (not used at the moment).
 flutter run   # enter the server address on the login screen
 ```
 
+## Release
+
+A `v*` tag builds a signed Android APK and the web build and attaches both to a GitHub release
+(`bonflow-app-vX.Y.Z.apk`, `bonflow-app-web-vX.Y.Z.zip`):
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The version name comes from the tag, the Android build number from the workflow run number, so
+`pubspec.yaml` needs no bump.
+
+**One-time setup: Android signing key.** Keep the key forever: an app can only be updated by an
+APK signed with the same key.
+
+```bash
+keytool -genkey -v -keystore bonflow.jks -keyalg RSA -keysize 2048 -validity 10000 -alias bonflow
+base64 -w0 bonflow.jks   # macOS: base64 -i bonflow.jks
+```
+
+Add four repository secrets (Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64`
+(the base64 output), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`bonflow`) and
+`ANDROID_KEY_PASSWORD`. For a local signed build create `android/key.properties` with
+`storeFile`, `storePassword`, `keyAlias` and `keyPassword` (the file is git-ignored).
+
+**Web:** unpack the zip into any static web server. The server must allow the origin of the web
+app: set `BONFLOW_API_ALLOWED_ORIGINS=https://app.example.ch` (or serve both under one domain
+behind the reverse proxy).
+
 ## Status
 
 Working: PIN login with token refresh, master data with ETag cache, table overview, order taking
