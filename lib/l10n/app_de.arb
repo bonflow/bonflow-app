@@ -89,6 +89,15 @@
   "ticketNew": "neu",
   "ticketInProgress": "in Arbeit",
   "ticketDone": "fertig",
+  "menuHint": "Antippen fügt hinzu. Gedrückt halten für Menge, Optionen und Notiz.",
+  "menuReview": "Bestellung prüfen ({count})",
+  "@menuReview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "menuTitle": "Karte",
   "menuEmpty": "Keine Artikel",
   "menuAdd": "Hinzufügen",

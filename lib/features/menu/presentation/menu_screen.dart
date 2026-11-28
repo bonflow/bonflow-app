@@ -6,17 +6,52 @@ import '../../../core/ui/hex_color.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../masterdata/application/master_data_controller.dart';
 import '../../masterdata/data/master_data.dart';
+import '../../order/application/draft_controller.dart';
 import '../../order/data/order_models.dart';
 
-/// The menu. Picking an article opens a sheet for quantity, modifiers and note; the finished
-/// [NewLine] is returned to the order screen.
-class MenuScreen extends ConsumerWidget {
-  const MenuScreen({super.key});
+/// The menu of one table, the first screen after picking the table. A tap puts one more of the
+/// article into the draft; a long press opens a sheet for quantity, modifiers, course and note.
+/// The bar at the bottom leads to the review (draft and open orders).
+class MenuScreen extends ConsumerStatefulWidget {
+  const MenuScreen({required this.tableId, super.key});
+
+  final String tableId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MenuScreen> createState() => _MenuScreenState();
+}
+
+class _MenuScreenState extends ConsumerState<MenuScreen> {
+  late final int _tableId = int.parse(widget.tableId);
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(draftControllerProvider.notifier).open(_tableId),
+    );
+  }
+
+  Future<void> _customize(Article article, MasterData data) async {
+    final line = await showModalBottomSheet<NewLine>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ItemSheet(article: article, data: data),
+    );
+    if (line != null && mounted) {
+      ref.read(draftControllerProvider.notifier).add(line);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final data = ref.watch(masterDataControllerProvider).data;
+    final draftState = ref.watch(draftControllerProvider);
+    final draft = draftState.tableId == _tableId
+        ? draftState
+        : const DraftState(id: '');
+    final label = data?.table(_tableId)?.label ?? widget.tableId;
 
     Widget body;
     if (data == null || data.articles.isEmpty) {
@@ -30,6 +65,13 @@ class MenuScreen extends ConsumerWidget {
       body = ListView(
         padding: const EdgeInsets.only(bottom: 16),
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              l10n.menuHint,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
           for (final category in categories)
             if (data.articlesOf(category.id).isNotEmpty) ...[
               Padding(
@@ -60,49 +102,15 @@ class MenuScreen extends ConsumerWidget {
                   runSpacing: 8,
                   children: [
                     for (final article in data.articlesOf(category.id))
-                      SizedBox(
-                        width: 156,
-                        height: 76,
-                        child: ColoredButton(
-                          key: Key('article-${article.id}'),
-                          color: article.soldOut
-                              ? null
-                              : parseHexColor(category.color),
-                          onPressed: article.soldOut
-                              ? null
-                              : () async {
-                            final line = await showModalBottomSheet<NewLine>(
-                              context: context,
-                              isScrollControlled: true,
-                              builder: (_) =>
-                                  _ItemSheet(article: article, data: data),
-                            );
-                            if (line != null && context.mounted) {
-                              context.pop(line);
-                            }
-                          },
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                article.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Text(
-                                article.soldOut
-                                    ? l10n.menuSoldOut
-                                    : article.price.toStringAsFixed(2),
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                            ],
-                          ),
-                        ),
+                      _ArticleButton(
+                        article: article,
+                        color: parseHexColor(category.color),
+                        quantity: draft.quantityOf(article.id),
+                        soldOutText: l10n.menuSoldOut,
+                        onTap: () => ref
+                            .read(draftControllerProvider.notifier)
+                            .addOne(article.id),
+                        onLongPress: () => _customize(article, data),
                       ),
                   ],
                 ),
@@ -113,8 +121,106 @@ class MenuScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.menuTitle)),
+      appBar: AppBar(title: Text(l10n.orderForTable(label))),
       body: body,
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: FilledButton.icon(
+            key: const Key('open-review'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => context.push('/tables/$_tableId/order/review'),
+            icon: const Icon(Icons.receipt_long),
+            label: Text(
+              draft.itemCount == 0
+                  ? l10n.orderOpenOrders
+                  : l10n.menuReview(draft.itemCount),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArticleButton extends StatelessWidget {
+  const _ArticleButton({
+    required this.article,
+    required this.color,
+    required this.quantity,
+    required this.soldOutText,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final Article article;
+  final Color? color;
+  final int quantity;
+  final String soldOutText;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: 156,
+      height: 76,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ColoredButton(
+              key: Key('article-${article.id}'),
+              color: article.soldOut ? null : color,
+              onPressed: article.soldOut ? null : onTap,
+              onLongPress: article.soldOut ? null : onLongPress,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    article.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    article.soldOut
+                        ? soldOutText
+                        : article.price.toStringAsFixed(2),
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (quantity > 0)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  key: Key('article-count-${article.id}'),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.error,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$quantity',
+                    style: TextStyle(
+                      color: theme.colorScheme.onError,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
