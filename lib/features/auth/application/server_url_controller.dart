@@ -71,6 +71,9 @@ final serverCheckProvider = Provider<ServerCheck>((ref) {
   };
 });
 
+/// Address the web app was loaded from; null outside the browser. Overridden in tests.
+final webBaseUriProvider = Provider<Uri?>((ref) => kIsWeb ? Uri.base : null);
+
 class ServerUrlController extends Notifier<ServerUrlState> {
   static const storeKey = 'bonflow.serverUrl';
 
@@ -85,10 +88,29 @@ class ServerUrlController extends Notifier<ServerUrlState> {
     if (!ref.mounted) {
       return;
     }
-    final preset = AppConfig.apiBaseUrl.isNotEmpty
-        ? normalizeServerUrl(AppConfig.apiBaseUrl)
-        : (kIsWeb ? sameOriginServerUrl(Uri.base) : null);
-    state = ServerUrlState(restoring: false, url: stored ?? preset);
+    var url =
+        stored ??
+        (AppConfig.apiBaseUrl.isNotEmpty
+            ? normalizeServerUrl(AppConfig.apiBaseUrl)
+            : null);
+    final web = ref.read(webBaseUriProvider);
+    final candidate = url == null && web != null
+        ? sameOriginServerUrl(web)
+        : null;
+    if (candidate != null) {
+      // The web app may be served from another port or host than the API: take its own
+      // origin only if a BonFlow server answers there.
+      try {
+        await ref.read(serverCheckProvider)(candidate);
+        url = candidate;
+      } on Object {
+        url = null;
+      }
+    }
+    if (!ref.mounted) {
+      return;
+    }
+    state = ServerUrlState(restoring: false, url: url);
   }
 
   /// Checks that a BonFlow server answers at [input] and then uses it from now on.

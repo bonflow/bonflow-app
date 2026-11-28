@@ -110,6 +110,40 @@ void main() {
       expect(checked, isEmpty);
     });
 
+    test('the web app takes its own origin only if a server answers there', () async {
+      final web = Uri.parse('https://bonflow.example.ch/app/');
+      ProviderContainer withWeb() {
+        final c = ProviderContainer(
+          overrides: [
+            localStoreProvider.overrideWithValue(store),
+            webBaseUriProvider.overrideWithValue(web),
+            serverCheckProvider.overrideWithValue((url) async {
+              checked.add(url);
+              if (failure != null) {
+                throw failure!;
+              }
+            }),
+          ],
+        );
+        addTearDown(c.dispose);
+        return c;
+      }
+
+      final ok = withWeb();
+      ok.read(serverUrlControllerProvider);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(ok.read(serverUrlControllerProvider).url, 'https://bonflow.example.ch');
+
+      failure = const ApiError(kind: ApiErrorKind.offline);
+      final other = withWeb();
+      other.read(serverUrlControllerProvider);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(other.read(serverUrlControllerProvider).restoring, isFalse);
+      expect(other.read(serverUrlControllerProvider).url, isNull);
+    });
+
     test('switching servers clears the cached master data', () async {
       store.values[ServerUrlController.storeKey] = 'https://old.example.ch';
       store.values['bonflow.masterdata'] = '{}';
