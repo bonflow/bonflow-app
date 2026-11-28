@@ -80,7 +80,8 @@ flutter run   # enter the server address on the login screen
 ## Release
 
 A `v*` tag builds a signed Android APK and the web build and attaches both to a GitHub release
-(`bonflow-app-vX.Y.Z.apk`, `bonflow-app-web-vX.Y.Z.zip`):
+(`bonflow-app-vX.Y.Z.apk`, `bonflow-app-web-vX.Y.Z.zip`) and pushes the web build as the image
+`ghcr.io/bonflow/bonflow-app-web:X.Y.Z` (and `latest`):
 
 ```bash
 git tag v0.1.0 && git push origin v0.1.0
@@ -102,9 +103,9 @@ Add four repository secrets (Settings → Secrets and variables → Actions): `A
 `ANDROID_KEY_PASSWORD`. For a local signed build create `android/key.properties` with
 `storeFile`, `storePassword`, `keyAlias` and `keyPassword` (the file is git-ignored).
 
-**Web:** the build is made for the path `/app/`. With the server's docker compose, unpack the zip
-into `./webapp` and open `https://<your-domain>/app/` (see `docs/setup-caddy.md` in
-`bonflow-server`); app and API then share one origin and the web app
+**Web:** the build is made for the path `/app/`. With the server's docker compose, set
+`COMPOSE_PROFILES=web` in `.env` (the image above is copied into the proxy's volume; see
+`docs/setup-caddy.md` in `bonflow-server`) and open `https://<your-domain>/app/`; app and API then share one origin and the web app
 uses it as the server address on its own (no input at the login). On any other static web server it has to be
 served under `/app/`; if it runs on another origin, set `BONFLOW_API_ALLOWED_ORIGINS` on the server.
 
