@@ -185,3 +185,16 @@ class FlakyOrdersRepository extends FakeOrdersRepository {
     return super.submit(id: id, tableId: tableId, lines: lines, note: note);
   }
 }
+
+/// Storage that always fails, like the secure storage of a browser on a plain http address.
+class ThrowingTokenStore implements TokenStore {
+  @override
+  Future<Session?> read() async => throw StateError('storage unavailable');
+
+  @override
+  Future<void> write(Session session) async =>
+      throw StateError('storage unavailable');
+
+  @override
+  Future<void> clear() async => throw StateError('storage unavailable');
+}

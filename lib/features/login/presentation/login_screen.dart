@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/network/api_error.dart';
 import '../../../core/ui/error_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/application/server_url_controller.dart';
@@ -170,7 +169,7 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
       await ref.read(serverUrlControllerProvider.notifier).connect(_url.text);
     } on InvalidServerUrlException {
       error = l10n.serverUrlInvalid;
-    } on ApiError catch (e) {
+    } on Object catch (e) {
       error = errorText(l10n, e);
     }
     if (!mounted) {
@@ -321,7 +320,7 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
       error = l10n.loginInvalidPin;
     } on LockedException catch (e) {
       error = l10n.loginLocked(e.retryAfterSeconds);
-    } on ApiError catch (e) {
+    } on Object catch (e) {
       error = errorText(l10n, e);
     }
     if (!mounted) {

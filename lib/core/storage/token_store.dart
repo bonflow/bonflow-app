@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'local_store.dart';
 
 /// The logged-in waiter and the tokens of the API.
 class Session {
@@ -79,6 +82,40 @@ class SecureTokenStore implements TokenStore {
   Future<void> clear() => _storage.delete(key: _key);
 }
 
+/// Session in the browser's local storage. The browser build cannot use the secure storage: it
+/// needs the WebCrypto API, which the browser only offers on https (and localhost), so on a plain
+/// http address every write fails. The secure storage keeps its key in the browser as well, so it
+/// protects the tokens no better there.
+class LocalStoreTokenStore implements TokenStore {
+  LocalStoreTokenStore(this._store);
+
+  static const _key = 'bonflow.session';
+
+  final LocalStore _store;
+
+  @override
+  Future<Session?> read() async {
+    final raw = await _store.read(_key);
+    if (raw == null) {
+      return null;
+    }
+    try {
+      return Session.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> write(Session session) =>
+      _store.write(_key, jsonEncode(session.toJson()));
+
+  @override
+  Future<void> clear() => _store.remove(_key);
+}
+
 class MemoryTokenStore implements TokenStore {
   MemoryTokenStore([this.session]);
 
@@ -99,5 +136,7 @@ class MemoryTokenStore implements TokenStore {
 }
 
 final tokenStoreProvider = Provider<TokenStore>((ref) {
-  return SecureTokenStore();
+  return kIsWeb
+      ? LocalStoreTokenStore(ref.watch(localStoreProvider))
+      : SecureTokenStore();
 });

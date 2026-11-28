@@ -40,6 +40,35 @@ void main() {
     );
   }
 
+  testWidgets('login works even if the session cannot be stored', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tokenStoreProvider.overrideWithValue(ThrowingTokenStore()),
+          localStoreProvider.overrideWithValue(
+            MemoryLocalStore()
+              ..values[ServerUrlController.storeKey] = 'https://bonflow.test',
+          ),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          masterDataRepositoryProvider.overrideWithValue(
+            FakeMasterDataRepository(),
+          ),
+          ordersRepositoryProvider.overrideWithValue(FakeOrdersRepository()),
+          outboxIntervalProvider.overrideWithValue(null),
+        ],
+        child: const BonflowApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('waiter-1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('pin-field')), '1234');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('table-10')), findsOneWidget);
+  });
+
   testWidgets('wrong PIN keeps the login, correct PIN shows the tables', (
     tester,
   ) async {
