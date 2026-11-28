@@ -82,7 +82,7 @@ class FakeMasterDataRepository extends MasterDataRepository {
   FakeMasterDataRepository({Map<String, dynamic>? settings})
     : data = MasterData.fromJson({
         ...masterDataJson,
-        if (settings != null) 'settings': settings,
+        'settings': ?settings,
       }),
       super(Dio(), MemoryLocalStore());
 
