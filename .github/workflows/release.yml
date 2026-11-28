@@ -58,7 +58,7 @@ jobs:
 
       - name: Build web
         run: |
-          flutter build web --release \
+          flutter build web --release --base-href /app/ \
             --build-name="${{ steps.version.outputs.name }}" \
             --build-number="${{ steps.version.outputs.number }}"
           (cd build/web && zip -qr "../../bonflow-app-web-${GITHUB_REF_NAME}.zip" .)

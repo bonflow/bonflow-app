@@ -102,9 +102,10 @@ Add four repository secrets (Settings → Secrets and variables → Actions): `A
 `ANDROID_KEY_PASSWORD`. For a local signed build create `android/key.properties` with
 `storeFile`, `storePassword`, `keyAlias` and `keyPassword` (the file is git-ignored).
 
-**Web:** unpack the zip into any static web server. The server must allow the origin of the web
-app: set `BONFLOW_API_ALLOWED_ORIGINS=https://app.example.ch` (or serve both under one domain
-behind the reverse proxy).
+**Web:** the build is made for the path `/app/`. With the server's docker compose, unpack the zip
+into `./webapp` and open `https://<your-domain>/app/` (see `docs/setup-caddy.md` in
+`bonflow-server`); app and API then share one origin. On any other static web server it has to be
+served under `/app/`; if it runs on another origin, set `BONFLOW_API_ALLOWED_ORIGINS` on the server.
 
 ## Status
 
