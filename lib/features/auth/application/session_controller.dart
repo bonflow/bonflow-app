@@ -26,7 +26,12 @@ class SessionController extends Notifier<SessionState> {
   String? get accessToken => state.session?.accessToken;
 
   Future<void> _restore() async {
-    final stored = await ref.read(tokenStoreProvider).read();
+    Session? stored;
+    try {
+      stored = await ref.read(tokenStoreProvider).read();
+    } on Object {
+      stored = null; // unreadable storage: log in again
+    }
     if (!ref.mounted) {
       return;
     }
@@ -35,8 +40,18 @@ class SessionController extends Notifier<SessionState> {
 
   Future<void> login(int waiterId, String pin) async {
     final session = await ref.read(authRepositoryProvider).login(waiterId, pin);
-    await ref.read(tokenStoreProvider).write(session);
+    await _persist(session);
     state = SessionState(restoring: false, session: session);
+  }
+
+  /// A storage that does not work must not prevent working: the waiter stays logged in until
+  /// the app is closed.
+  Future<void> _persist(Session session) async {
+    try {
+      await ref.read(tokenStoreProvider).write(session);
+    } on Object {
+      // keep the session in memory only
+    }
   }
 
   Future<void> logout() async {
@@ -57,7 +72,7 @@ class SessionController extends Notifier<SessionState> {
     }
     try {
       final renewed = await ref.read(authRepositoryProvider).refresh(current);
-      await ref.read(tokenStoreProvider).write(renewed);
+      await _persist(renewed);
       state = SessionState(restoring: false, session: renewed);
       return true;
     } on ApiError catch (e) {
