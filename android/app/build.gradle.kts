@@ -6,7 +6,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing: android/key.properties (storeFile, storePassword, keyAlias, keyPassword).
+// Release signing: android/key.properties (storeFile relative to android/app or absolute,
+// storePassword, keyAlias, keyPassword).
 // The file is not in git; the release workflow writes it from repository secrets. Without it
 // release builds are signed with the debug key and cannot be updated over a properly signed app.
 val keyProperties = Properties().apply {
@@ -44,7 +45,7 @@ android {
     signingConfigs {
         if (keyProperties.containsKey("storeFile")) {
             create("release") {
-                storeFile = rootProject.file(keyProperties.getProperty("storeFile"))
+                storeFile = file(keyProperties.getProperty("storeFile"))
                 storePassword = keyProperties.getProperty("storePassword")
                 keyAlias = keyProperties.getProperty("keyAlias")
                 keyPassword = keyProperties.getProperty("keyPassword")
