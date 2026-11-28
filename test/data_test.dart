@@ -38,6 +38,18 @@ void main() {
       });
       expect(off.settings.coursesEnabled, isFalse);
     });
+
+    test('follow-ups and manual completion are on unless switched off', () {
+      final defaults = MasterData.fromJson(masterDataJson).settings;
+      expect(defaults.followUpEnabled, isTrue);
+      expect(defaults.completionEnabled, isTrue);
+      final off = MasterData.fromJson({
+        ...masterDataJson,
+        'settings': {'followUpEnabled': false, 'completionEnabled': false},
+      }).settings;
+      expect(off.followUpEnabled, isFalse);
+      expect(off.completionEnabled, isFalse);
+    });
   });
 
   group('colours', () {

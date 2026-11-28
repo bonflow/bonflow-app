@@ -70,7 +70,10 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
   Future<void> _send() async {
     final orders = ref.read(tableOrdersControllerProvider).orders;
     _Target? target = const _Target(null);
-    if (orders.isNotEmpty) {
+    final followUp =
+        ref.read(masterDataControllerProvider).data?.settings.followUpEnabled ??
+        true;
+    if (followUp && orders.isNotEmpty) {
       target = await _chooseTarget(orders);
     }
     if (target == null || !mounted) {
@@ -256,7 +259,9 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
               data: data,
               time: _time(order.createdAt),
               onCancelItem: (item, name) => _cancelItem(order, item, name),
-              onComplete: () => _complete(order),
+              onComplete: data?.settings.completionEnabled == false
+                  ? null
+                  : () => _complete(order),
             ),
         ],
       ),
@@ -288,7 +293,7 @@ class _OrderCard extends StatelessWidget {
   final MasterData? data;
   final String time;
   final void Function(OrderItem item, String name) onCancelItem;
-  final VoidCallback onComplete;
+  final VoidCallback? onComplete;
 
   String _statusText(AppLocalizations l10n, TicketStatus status) =>
       switch (status) {
@@ -333,14 +338,15 @@ class _OrderCard extends StatelessWidget {
                 onCancel: () =>
                     onCancelItem(item, _articleName(data, item.articleId)),
               ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                key: Key('complete-${order.id}'),
-                onPressed: onComplete,
-                child: Text(l10n.orderComplete),
+            if (onComplete != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  key: Key('complete-${order.id}'),
+                  onPressed: onComplete,
+                  child: Text(l10n.orderComplete),
+                ),
               ),
-            ),
           ],
         ),
       ),

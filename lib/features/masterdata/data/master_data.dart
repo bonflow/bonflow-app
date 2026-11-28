@@ -93,13 +93,28 @@ class MasterData {
 
 /// Venue wide settings from the admin UI; missing values fall back to the defaults.
 class VenueSettings {
-  const VenueSettings({this.coursesEnabled = true});
+  const VenueSettings({
+    this.coursesEnabled = true,
+    this.followUpEnabled = true,
+    this.completionEnabled = true,
+  });
 
   factory VenueSettings.fromJson(Map<String, dynamic> json) =>
-      VenueSettings(coursesEnabled: json['coursesEnabled'] as bool? ?? true);
+      VenueSettings(
+        coursesEnabled: json['coursesEnabled'] as bool? ?? true,
+        followUpEnabled: json['followUpEnabled'] as bool? ?? true,
+        completionEnabled: json['completionEnabled'] as bool? ?? true,
+      );
 
   /// Whether articles can be assigned to courses ("Gang").
   final bool coursesEnabled;
+
+  /// Whether items can be added to an open order. If not, every submission is a new order.
+  final bool followUpEnabled;
+
+  /// Whether waiters complete orders by hand. If not, the server completes them once all
+  /// stations are done.
+  final bool completionEnabled;
 }
 
 class Area {

@@ -5,6 +5,7 @@ import 'package:bonflow_app/features/auth/application/server_url_controller.dart
 import 'package:bonflow_app/features/auth/data/auth_repository.dart';
 import 'package:bonflow_app/features/masterdata/data/master_data_repository.dart';
 import 'package:bonflow_app/features/order/application/outbox_controller.dart';
+import 'package:bonflow_app/features/order/data/order_models.dart';
 import 'package:bonflow_app/features/order/data/orders_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,8 +16,12 @@ import 'support/fakes.dart';
 void main() {
   late FakeOrdersRepository orders;
 
-  Widget app({Session? session}) {
-    orders = FakeOrdersRepository();
+  Widget app({
+    Session? session,
+    Map<String, dynamic>? settings,
+    List<Order> open = const [],
+  }) {
+    orders = FakeOrdersRepository()..open.addAll(open);
     return ProviderScope(
       overrides: [
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(session)),
@@ -26,7 +31,7 @@ void main() {
         ),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         masterDataRepositoryProvider.overrideWithValue(
-          FakeMasterDataRepository(),
+          FakeMasterDataRepository(settings: settings),
         ),
         ordersRepositoryProvider.overrideWithValue(orders),
         outboxIntervalProvider.overrideWithValue(null),
@@ -72,9 +77,15 @@ void main() {
     expect(find.byKey(const Key('waiter-1')), findsNothing);
   });
 
-  Future<void> openTable(WidgetTester tester) async {
+  Future<void> openTable(
+    WidgetTester tester, {
+    Map<String, dynamic>? settings,
+    List<Order> open = const [],
+  }) async {
     await tester.pumpWidget(
       app(
+        settings: settings,
+        open: open,
         session: const Session(
           accessToken: 'a',
           refreshToken: 'r',
@@ -142,5 +153,54 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(orders.submitted.single.single.quantity, 2);
+  });
+
+  final earlier = Order.fromJson(orderJson(id: 'o-earlier'));
+
+  testWidgets('with follow-ups on, sending asks where the items go', (tester) async {
+    await openTable(tester, open: [earlier]);
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-order')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('target-new')), findsOneWidget);
+    expect(find.byKey(const Key('target-o-earlier')), findsOneWidget);
+  });
+
+  testWidgets('with follow-ups off, sending always creates a new order', (tester) async {
+    await openTable(
+      tester,
+      settings: {'followUpEnabled': false},
+      open: [earlier],
+    );
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-order')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('target-new')), findsNothing);
+    expect(orders.submitted, hasLength(1));
+  });
+
+  testWidgets('completing is offered unless the server switched it off', (tester) async {
+    await openTable(tester, open: [earlier]);
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('complete-o-earlier')), findsOneWidget);
+  });
+
+  testWidgets('without manual completion there is no complete button', (tester) async {
+    await openTable(
+      tester,
+      settings: {'completionEnabled': false},
+      open: [earlier],
+    );
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('order-o-earlier')), findsOneWidget);
+    expect(find.byKey(const Key('complete-o-earlier')), findsNothing);
   });
 }
