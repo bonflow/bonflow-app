@@ -40,9 +40,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/tables/:tableId/order',
         builder: (_, state) =>
-            OrderScreen(tableId: state.pathParameters['tableId']!),
+            MenuScreen(tableId: state.pathParameters['tableId']!),
         routes: [
-          GoRoute(path: 'menu', builder: (_, _) => const MenuScreen()),
+          GoRoute(
+            path: 'review',
+            builder: (_, state) =>
+                OrderScreen(tableId: state.pathParameters['tableId']!),
+          ),
         ],
       ),
     ],

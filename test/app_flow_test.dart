@@ -72,7 +72,7 @@ void main() {
     expect(find.byKey(const Key('waiter-1')), findsNothing);
   });
 
-  testWidgets('takes an order at a table', (tester) async {
+  Future<void> openTable(WidgetTester tester) async {
     await tester.pumpWidget(
       app(
         session: const Session(
@@ -84,19 +84,24 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-
     await tester.tap(find.byKey(const Key('table-10')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('add-item')));
-    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a table opens the menu; every tap adds one', (tester) async {
+    await openTable(tester);
+    expect(find.byKey(const Key('article-100')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('article-100')));
     await tester.tap(find.byKey(const Key('article-100')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('quantity-plus')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('item-add')));
-    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-count-100')), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
 
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('draft-0')), findsOneWidget);
+    expect(find.byKey(const Key('draft-1')), findsNothing);
 
     await tester.tap(find.byKey(const Key('send-order')));
     await tester.pumpAndSettle();
@@ -104,6 +109,38 @@ void main() {
     expect(orders.submitted, hasLength(1));
     expect(orders.submitted.single.single.quantity, 2);
     expect(find.byKey(const Key('draft-0')), findsNothing);
-    expect(find.byKey(const Key('draft-1')), findsNothing);
+  });
+
+  testWidgets('long press asks for quantity, modifiers and note', (tester) async {
+    await openTable(tester);
+    await tester.longPress(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quantity-plus')));
+    await tester.enterText(find.byKey(const Key('item-note')), 'ohne Eis');
+    await tester.tap(find.byKey(const Key('item-add')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-order')));
+    await tester.pumpAndSettle();
+
+    expect(orders.submitted.single.single.quantity, 2);
+    expect(orders.submitted.single.single.note, 'ohne Eis');
+  });
+
+  testWidgets('the review changes quantities of the draft', (tester) async {
+    await openTable(tester);
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('draft-plus-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-order')));
+    await tester.pumpAndSettle();
+
+    expect(orders.submitted.single.single.quantity, 2);
   });
 }

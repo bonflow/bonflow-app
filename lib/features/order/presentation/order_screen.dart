@@ -1,21 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/ui/error_text.dart';
-import '../../../core/util/uuid.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../masterdata/application/master_data_controller.dart';
 import '../../masterdata/data/master_data.dart';
+import '../application/draft_controller.dart';
 import '../application/outbox_controller.dart';
 import '../application/table_orders_controller.dart';
 import '../data/order_models.dart';
 import '../data/orders_repository.dart';
 
-/// Everything about one table: open orders with the state of each station, cancellations,
-/// follow-up orders and the draft of new items that is sent from here.
+/// Review of one table, reached from the menu: the draft of new items (sent from here) and the
+/// open orders with the state of each station, cancellations and completion.
 class OrderScreen extends ConsumerStatefulWidget {
   const OrderScreen({required this.tableId, super.key});
 
@@ -34,35 +33,14 @@ class _Target {
 
 class _OrderScreenState extends ConsumerState<OrderScreen> {
   late final int _tableId = int.parse(widget.tableId);
-  final List<NewLine> _draft = [];
-
-  /// Id of the order this draft becomes. Sending again with the same id cannot create the
-  /// order twice; it changes whenever the draft changes.
-  String _draftId = newUuid();
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-      () => ref.read(tableOrdersControllerProvider.notifier).open(_tableId),
-    );
-  }
-
-  Future<void> _addItem() async {
-    final line = await context.push<NewLine>('/tables/$_tableId/order/menu');
-    if (line != null && mounted) {
-      setState(() {
-        _draft.add(line);
-        _draftId = newUuid();
-      });
-    }
-  }
-
-  void _removeLine(int index) {
-    setState(() {
-      _draft.removeAt(index);
-      _draftId = newUuid();
+    Future.microtask(() {
+      ref.read(draftControllerProvider.notifier).open(_tableId);
+      ref.read(tableOrdersControllerProvider.notifier).open(_tableId);
     });
   }
 
@@ -99,7 +77,9 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
       return;
     }
     final targetOrderId = target.orderId;
-    final lines = List<NewLine>.of(_draft);
+    final draft = ref.read(draftControllerProvider);
+    final draftId = draft.id;
+    final lines = List<NewLine>.of(draft.lines);
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     await _run(() async {
@@ -108,7 +88,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
       if (targetOrderId == null) {
         sent = await ref
             .read(outboxControllerProvider.notifier)
-            .submit(id: _draftId, tableId: _tableId, lines: lines);
+            .submit(id: draftId, tableId: _tableId, lines: lines);
       } else {
         final order = orders.firstWhere((o) => o.id == targetOrderId);
         await repository.addItems(
@@ -118,10 +98,7 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
         );
       }
       if (mounted) {
-        setState(() {
-          _draft.clear();
-          _draftId = newUuid();
-        });
+        ref.read(draftControllerProvider.notifier).clear();
         messenger.showSnackBar(
           SnackBar(content: Text(sent ? l10n.orderSent : l10n.outboxQueued)),
         );
@@ -194,17 +171,15 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
     final data = ref.watch(masterDataControllerProvider).data;
     final state = ref.watch(tableOrdersControllerProvider);
     final label = data?.table(_tableId)?.label ?? widget.tableId;
+    final draftState = ref.watch(draftControllerProvider);
+    final draft = draftState.tableId == _tableId
+        ? draftState.lines
+        : const <NewLine>[];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.orderForTable(label))),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('add-item'),
-        onPressed: _addItem,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.orderAddItems),
-      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        padding: const EdgeInsets.all(16),
         children: [
           if (_busy || state.loading) const LinearProgressIndicator(),
           if (state.error != null)
@@ -215,6 +190,57 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
+          if (draft.isNotEmpty) ...[
+            Text(
+              l10n.orderNewLines,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            for (var i = 0; i < draft.length; i++)
+              ListTile(
+                key: Key('draft-$i'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(_articleName(data, draft[i].articleId)),
+                subtitle: _lineDetails(data, draft[i].modifierIds, draft[i].note),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton.outlined(
+                      key: Key('draft-minus-$i'),
+                      tooltip: l10n.orderRemoveLine,
+                      icon: Icon(
+                        draft[i].quantity > 1 ? Icons.remove : Icons.delete_outline,
+                      ),
+                      onPressed: () => ref
+                          .read(draftControllerProvider.notifier)
+                          .change(i, -1),
+                    ),
+                    SizedBox(
+                      width: 40,
+                      child: Text(
+                        '${draft[i].quantity}',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton.outlined(
+                      key: Key('draft-plus-$i'),
+                      icon: const Icon(Icons.add),
+                      onPressed: () => ref
+                          .read(draftControllerProvider.notifier)
+                          .change(i, 1),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              key: const Key('send-order'),
+              onPressed: _busy ? null : _send,
+              icon: const Icon(Icons.send),
+              label: Text(l10n.orderSend),
+            ),
+            const SizedBox(height: 16),
+          ],
           Text(
             l10n.orderOpenOrders,
             style: Theme.of(context).textTheme.titleMedium,
@@ -232,33 +258,6 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
               onCancelItem: (item, name) => _cancelItem(order, item, name),
               onComplete: () => _complete(order),
             ),
-          if (_draft.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
-              l10n.orderNewLines,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            for (var i = 0; i < _draft.length; i++)
-              ListTile(
-                key: Key('draft-$i'),
-                title: Text(
-                  '${_draft[i].quantity}× ${_articleName(data, _draft[i].articleId)}',
-                ),
-                subtitle: _lineDetails(data, _draft[i].modifierIds, _draft[i].note),
-                trailing: IconButton(
-                  tooltip: l10n.orderRemoveLine,
-                  icon: const Icon(Icons.close),
-                  onPressed: () => _removeLine(i),
-                ),
-              ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const Key('send-order'),
-              onPressed: _busy ? null : _send,
-              icon: const Icon(Icons.send),
-              label: Text(l10n.orderSend),
-            ),
-          ],
         ],
       ),
     );

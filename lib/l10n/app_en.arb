@@ -47,6 +47,15 @@
   "ticketNew": "new",
   "ticketInProgress": "in progress",
   "ticketDone": "done",
+  "menuHint": "Tap to add. Press and hold for quantity, options and note.",
+  "menuReview": "Review order ({count})",
+  "@menuReview": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "menuTitle": "Menu",
   "menuEmpty": "No items",
   "menuAdd": "Add",

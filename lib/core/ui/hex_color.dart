@@ -20,18 +20,24 @@ class ColoredButton extends StatelessWidget {
     required this.color,
     required this.onPressed,
     required this.child,
+    this.onLongPress,
     super.key,
   });
 
   final Color? color;
   final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final color = this.color;
     if (color == null) {
-      return FilledButton.tonal(onPressed: onPressed, child: child);
+      return FilledButton.tonal(
+        onPressed: onPressed,
+        onLongPress: onLongPress,
+        child: child,
+      );
     }
     return FilledButton(
       style: FilledButton.styleFrom(
@@ -39,6 +45,7 @@ class ColoredButton extends StatelessWidget {
         foregroundColor: onColor(color),
       ),
       onPressed: onPressed,
+      onLongPress: onLongPress,
       child: child,
     );
   }
