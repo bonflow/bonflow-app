@@ -104,7 +104,8 @@ Add four repository secrets (Settings → Secrets and variables → Actions): `A
 
 **Web:** the build is made for the path `/app/`. With the server's docker compose, unpack the zip
 into `./webapp` and open `https://<your-domain>/app/` (see `docs/setup-caddy.md` in
-`bonflow-server`); app and API then share one origin. On any other static web server it has to be
+`bonflow-server`); app and API then share one origin and the web app
+uses it as the server address on its own (no input at the login). On any other static web server it has to be
 served under `/app/`; if it runs on another origin, set `BONFLOW_API_ALLOWED_ORIGINS` on the server.
 
 ## Status
