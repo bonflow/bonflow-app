@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract class LocalStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
+  Future<void> remove(String key);
 }
 
 class PreferencesLocalStore implements LocalStore {
@@ -19,6 +20,9 @@ class PreferencesLocalStore implements LocalStore {
   @override
   Future<void> write(String key, String value) =>
       _preferences.setString(key, value);
+
+  @override
+  Future<void> remove(String key) => _preferences.remove(key);
 }
 
 class MemoryLocalStore implements LocalStore {
@@ -30,6 +34,11 @@ class MemoryLocalStore implements LocalStore {
   @override
   Future<void> write(String key, String value) async {
     values[key] = value;
+  }
+
+  @override
+  Future<void> remove(String key) async {
+    values.remove(key);
   }
 }
 

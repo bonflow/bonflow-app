@@ -14,7 +14,7 @@ Feature-first, state with Riverpod, navigation with go_router.
 ```
 lib/
 ├── main.dart, app.dart, router.dart   (router redirects by session state)
-├── core/           config (--dart-define), Dio clients, token + local storage, ApiError
+├── core/           config (optional --dart-define preset), Dio clients, token + local storage, ApiError
 ├── features/
 │   ├── auth/       login repository, session controller (token refresh)
 │   ├── login/      waiter list + PIN dialog
@@ -35,8 +35,12 @@ newer.
 ```bash
 flutter pub get      # also generates the localizations
 flutter analyze && flutter test
-flutter run --dart-define=API_BASE_URL=https://your-domain
+flutter run
 ```
+
+The server address is entered in the app on the login screen (and can be changed there via the
+server icon). It is stored on the device. For development it can be preset with
+`--dart-define=API_BASE_URL=https://your-domain`.
 
 The Android manifest declares the `INTERNET` permission for release builds. The app expects the
 server over HTTPS; plain HTTP is blocked by Android and iOS unless you add a cleartext exception.
@@ -66,7 +70,7 @@ client instead, see `tool/generate_api.sh` (not used at the moment).
 ## Run
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://bonflow.lan
+flutter run   # enter the server address on the login screen
 ```
 
 ## Status

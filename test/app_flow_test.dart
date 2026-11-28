@@ -1,6 +1,7 @@
 import 'package:bonflow_app/app.dart';
 import 'package:bonflow_app/core/storage/local_store.dart';
 import 'package:bonflow_app/core/storage/token_store.dart';
+import 'package:bonflow_app/features/auth/application/server_url_controller.dart';
 import 'package:bonflow_app/features/auth/data/auth_repository.dart';
 import 'package:bonflow_app/features/masterdata/data/master_data_repository.dart';
 import 'package:bonflow_app/features/order/application/outbox_controller.dart';
@@ -19,7 +20,10 @@ void main() {
     return ProviderScope(
       overrides: [
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(session)),
-        localStoreProvider.overrideWithValue(MemoryLocalStore()),
+        localStoreProvider.overrideWithValue(
+          MemoryLocalStore()
+            ..values[ServerUrlController.storeKey] = 'https://bonflow.test',
+        ),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
         masterDataRepositoryProvider.overrideWithValue(
           FakeMasterDataRepository(),

@@ -19,6 +19,12 @@ class MasterDataRepository {
   final Dio _dio;
   final LocalStore _store;
 
+  /// Forgets the copy on the device, e.g. when the app is pointed at another server.
+  static Future<void> clearCache(LocalStore store) async {
+    await store.remove(_dataKey);
+    await store.remove(_etagKey);
+  }
+
   /// The copy stored on the device, if any.
   Future<MasterData?> cached() async {
     final raw = await _store.read(_dataKey);

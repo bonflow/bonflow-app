@@ -4,18 +4,55 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/ui/error_text.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../auth/application/server_url_controller.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/data/auth_repository.dart';
 
-/// Shared phones: pick your name from the list, then enter the PIN.
-class LoginScreen extends ConsumerStatefulWidget {
+/// Shared phones: pick your name from the list, then enter the PIN. The server address is
+/// entered here too (first start, or "Change server").
+class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
   @override
-  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final server = ref.watch(serverUrlControllerProvider);
+    final url = server.url;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.loginTitle),
+        actions: [
+          if (url != null)
+            IconButton(
+              key: const Key('change-server'),
+              tooltip: l10n.serverChange,
+              icon: const Icon(Icons.dns_outlined),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (context) => _ServerDialog(current: url),
+              ),
+            ),
+        ],
+      ),
+      body: server.restoring
+          ? const Center(child: CircularProgressIndicator())
+          : url == null
+          ? const _ServerForm()
+          : _WaiterList(key: ValueKey(url), url: url),
+    );
+  }
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen> {
+class _WaiterList extends ConsumerStatefulWidget {
+  const _WaiterList({super.key, required this.url});
+
+  final String url;
+
+  @override
+  ConsumerState<_WaiterList> createState() => _WaiterListState();
+}
+
+class _WaiterListState extends ConsumerState<_WaiterList> {
   late Future<List<Waiter>> _waiters;
 
   @override
@@ -40,57 +77,185 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.loginTitle)),
-      body: FutureBuilder<List<Waiter>>(
-        future: _waiters,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return _Message(
-              text: errorText(l10n, snapshot.error!),
-              action: FilledButton(
-                onPressed: _reload,
-                child: Text(l10n.retry),
-              ),
-            );
-          }
-          final waiters = snapshot.data;
-          if (waiters == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (waiters.isEmpty) {
-            return _Message(text: l10n.loginNoWaiters);
-          }
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  l10n.loginSelectWaiter,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              for (final waiter in waiters)
-                Card(
-                  child: ListTile(
-                    key: Key('waiter-${waiter.id}'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 8,
-                    ),
-                    title: Text(
-                      waiter.displayName,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _askPin(waiter),
-                  ),
-                ),
-            ],
+    return FutureBuilder<List<Waiter>>(
+      future: _waiters,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _Message(
+            text: '${widget.url}\n${errorText(l10n, snapshot.error!)}',
+            action: FilledButton(onPressed: _reload, child: Text(l10n.retry)),
           );
-        },
+        }
+        final waiters = snapshot.data;
+        if (waiters == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (waiters.isEmpty) {
+          return _Message(text: l10n.loginNoWaiters);
+        }
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                l10n.loginSelectWaiter,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            for (final waiter in waiters)
+              Card(
+                child: ListTile(
+                  key: Key('waiter-${waiter.id}'),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  title: Text(
+                    waiter.displayName,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _askPin(waiter),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                widget.url,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Address field with connection test; used full screen on first start and in a dialog.
+class _ServerForm extends ConsumerStatefulWidget {
+  const _ServerForm({this.initial, this.onConnected});
+
+  final String? initial;
+  final VoidCallback? onConnected;
+
+  @override
+  ConsumerState<_ServerForm> createState() => _ServerFormState();
+}
+
+class _ServerFormState extends ConsumerState<_ServerForm> {
+  late final _url = TextEditingController(text: widget.initial);
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _connect() async {
+    final l10n = AppLocalizations.of(context);
+    if (_busy) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    String? error;
+    try {
+      await ref.read(serverUrlControllerProvider.notifier).connect(_url.text);
+    } on InvalidServerUrlException {
+      error = l10n.serverUrlInvalid;
+    } on ApiError catch (e) {
+      error = errorText(l10n, e);
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = error;
+    });
+    if (error == null) {
+      widget.onConnected?.call();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.serverIntro, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              TextField(
+                key: const Key('server-url-field'),
+                controller: _url,
+                autofocus: true,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                decoration: InputDecoration(
+                  labelText: l10n.serverUrl,
+                  hintText: l10n.serverUrlHint,
+                  errorText: _error,
+                  errorMaxLines: 3,
+                ),
+                onSubmitted: (_) => _connect(),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const Key('server-connect'),
+                onPressed: _busy ? null : _connect,
+                child: _busy
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(l10n.serverConnect),
+              ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class _ServerDialog extends StatelessWidget {
+  const _ServerDialog({required this.current});
+
+  final String current;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.serverTitle),
+      content: SizedBox(
+        width: 480,
+        child: _ServerForm(
+          initial: current,
+          onConnected: () => Navigator.of(context).pop(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+      ],
     );
   }
 }
