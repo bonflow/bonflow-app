@@ -42,6 +42,10 @@ The server address is entered in the app on the login screen (and can be changed
 server icon). It is stored on the device. For development it can be preset with
 `--dart-define=API_BASE_URL=https://your-domain`.
 
+Local dev server over plain HTTP works in debug builds on Android. In the Android emulator
+`localhost` is the emulator itself: use `http://10.0.2.2:8080` for the server on your computer
+(on a real phone use the computer's LAN IP).
+
 The Android manifest declares the `INTERNET` permission for release builds. The app expects the
 server over HTTPS; plain HTTP is blocked by Android and iOS unless you add a cleartext exception.
 
