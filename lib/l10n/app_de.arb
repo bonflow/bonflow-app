@@ -22,6 +22,13 @@
       }
     }
   },
+  "serverTitle": "Server",
+  "serverIntro": "Mit welchem BonFlow-Server soll sich die App verbinden?",
+  "serverUrl": "Server-Adresse",
+  "serverUrlHint": "z. B. bonflow.example.ch",
+  "serverConnect": "Verbinden",
+  "serverChange": "Server ändern",
+  "serverUrlInvalid": "Das ist keine gültige Adresse.",
   "loginNoWaiters": "Keine Mitarbeitenden vorhanden. Bitte im Admin anlegen.",
   "errorOffline": "Server nicht erreichbar",
   "errorGeneric": "Das hat nicht geklappt",

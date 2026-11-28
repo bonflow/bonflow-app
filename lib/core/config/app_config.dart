@@ -1,13 +1,11 @@
-/// Build-time configuration, set with `--dart-define`, e.g.
-/// `flutter run --dart-define=API_BASE_URL=https://bonflow.lan`.
+/// Build-time configuration, set with `--dart-define`.
 class AppConfig {
   const AppConfig._();
 
-  /// Base URL of bonflow-server (without `/api/v1`).
-  static const apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'https://bonflow.lan',
-  );
+  /// Optional preset of the server address, e.g. for development:
+  /// `flutter run --dart-define=API_BASE_URL=https://bonflow.example.ch`.
+  /// Without it the address is entered in the app at the login (and stored on the device).
+  static const apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
   static const apiPath = '/api/v1';
 }
