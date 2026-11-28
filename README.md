@@ -29,17 +29,17 @@ New orders are queued on the device while the server is unreachable and sent aut
 
 ## First-time setup
 
-This repo was scaffolded without a Flutter SDK, so the platform folders do not exist yet:
+The platform folders (`android/`, `ios/`, ...) are checked in. Requires Flutter 3.50 / Dart 3.14 or
+newer.
 
 ```bash
-flutter create . --project-name bonflow_app --org ch.bonflow --platforms=android,ios
-flutter pub upgrade --major-versions   # bump all packages to their latest releases
-flutter pub get                        # also generates the localizations
+flutter pub get      # also generates the localizations
 flutter analyze && flutter test
+flutter run --dart-define=API_BASE_URL=https://your-domain
 ```
 
-Requires Flutter 3.50 / Dart 3.14 or newer. The package versions in `pubspec.yaml` are lower
-bounds that were not checked against pub.dev, hence the `--major-versions` upgrade.
+The Android manifest declares the `INTERNET` permission for release builds. The app expects the
+server over HTTPS; plain HTTP is blocked by Android and iOS unless you add a cleartext exception.
 
 ### Material / Cupertino
 

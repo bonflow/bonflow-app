@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The debug/profile manifests already declare it; release builds need it here to reach the server. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="bonflow_app"
         android:name="${applicationName}"

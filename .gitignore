@@ -130,3 +130,7 @@ lib/l10n/generated/
 
 # Generated API client, if regenerated in CI instead of committed
 # packages/bonflow_api/
+
+# IDE files
+.idea/
+*.iml
