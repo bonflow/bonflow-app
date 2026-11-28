@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
@@ -34,6 +35,16 @@ String? normalizeServerUrl(String input) {
     port: uri.hasPort ? uri.port : null,
     path: path,
   ).toString();
+}
+
+/// The server of the web app: when it is served by the server's own proxy at `/app/`, the API
+/// lives on the same origin. Null for any other address (e.g. `flutter run -d chrome`).
+String? sameOriginServerUrl(Uri base) {
+  final servedAtApp = base.path == '/app' || base.path.startsWith('/app/');
+  if (!servedAtApp || (base.scheme != 'https' && base.scheme != 'http')) {
+    return null;
+  }
+  return base.origin;
 }
 
 /// The address is not a valid http(s) URL.
@@ -74,9 +85,9 @@ class ServerUrlController extends Notifier<ServerUrlState> {
     if (!ref.mounted) {
       return;
     }
-    final preset = AppConfig.apiBaseUrl.isEmpty
-        ? null
-        : normalizeServerUrl(AppConfig.apiBaseUrl);
+    final preset = AppConfig.apiBaseUrl.isNotEmpty
+        ? normalizeServerUrl(AppConfig.apiBaseUrl)
+        : (kIsWeb ? sameOriginServerUrl(Uri.base) : null);
     state = ServerUrlState(restoring: false, url: stored ?? preset);
   }
 

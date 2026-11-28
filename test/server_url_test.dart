@@ -33,6 +33,24 @@ void main() {
     });
   });
 
+  group('sameOriginServerUrl', () {
+    test('uses the origin when served at /app/', () {
+      expect(
+        sameOriginServerUrl(Uri.parse('https://bonflow.example.ch/app/#/tables')),
+        'https://bonflow.example.ch',
+      );
+      expect(
+        sameOriginServerUrl(Uri.parse('http://192.168.1.5:8080/app')),
+        'http://192.168.1.5:8080',
+      );
+    });
+
+    test('is null elsewhere, e.g. flutter run -d chrome', () {
+      expect(sameOriginServerUrl(Uri.parse('http://localhost:51234/')), isNull);
+      expect(sameOriginServerUrl(Uri.parse('https://example.ch/application/')), isNull);
+    });
+  });
+
   group('ServerUrlController', () {
     late MemoryLocalStore store;
     late List<String> checked;
