@@ -84,6 +84,18 @@ class MasterData {
     return null;
   }
 
+  /// Categories directly below [parentId] (null = top level), sorted for display.
+  List<ArticleCategory> childrenOf(int? parentId) =>
+      categories.where((c) => c.parentId == parentId).toList()..sort((a, b) {
+        final bySort = a.sortOrder.compareTo(b.sortOrder);
+        return bySort != 0 ? bySort : a.name.compareTo(b.name);
+      });
+
+  /// Whether the category or one of its subcategories contains articles.
+  bool hasArticlesIn(int categoryId) =>
+      articlesOf(categoryId).isNotEmpty ||
+      childrenOf(categoryId).any((c) => hasArticlesIn(c.id));
+
   List<Article> articlesOf(int categoryId) =>
       articles.where((a) => a.categoryId == categoryId).toList();
 
@@ -97,6 +109,7 @@ class VenueSettings {
     this.coursesEnabled = true,
     this.followUpEnabled = true,
     this.completionEnabled = true,
+    this.categoryFoldersEnabled = false,
   });
 
   factory VenueSettings.fromJson(Map<String, dynamic> json) =>
@@ -104,6 +117,7 @@ class VenueSettings {
         coursesEnabled: json['coursesEnabled'] as bool? ?? true,
         followUpEnabled: json['followUpEnabled'] as bool? ?? true,
         completionEnabled: json['completionEnabled'] as bool? ?? true,
+        categoryFoldersEnabled: json['categoryFoldersEnabled'] as bool? ?? false,
       );
 
   /// Whether articles can be assigned to courses ("Gang").
@@ -115,6 +129,9 @@ class VenueSettings {
   /// Whether waiters complete orders by hand. If not, the server completes them once all
   /// stations are done.
   final bool completionEnabled;
+
+  /// Whether the menu shows the categories as folders instead of one long page.
+  final bool categoryFoldersEnabled;
 }
 
 class Area {

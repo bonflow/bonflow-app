@@ -79,9 +79,12 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 class FakeMasterDataRepository extends MasterDataRepository {
-  FakeMasterDataRepository({Map<String, dynamic>? settings})
-    : data = MasterData.fromJson({
+  FakeMasterDataRepository({
+    Map<String, dynamic>? settings,
+    Map<String, dynamic>? content,
+  }) : data = MasterData.fromJson({
         ...masterDataJson,
+        ...?content,
         'settings': ?settings,
       }),
       super(Dio(), MemoryLocalStore());

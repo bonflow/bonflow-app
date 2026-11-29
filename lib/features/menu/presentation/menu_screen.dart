@@ -30,6 +30,9 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
   late final int _tableId = int.parse(widget.tableId);
   bool _sending = false;
 
+  /// The opened folder when categories are shown as folders; null = top level.
+  int? _folderId;
+
   @override
   void initState() {
     super.initState();
@@ -80,6 +83,104 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     }
   }
 
+  Widget _articleButton(
+    Article article,
+    ArticleCategory category,
+    MasterData data,
+    DraftState draft,
+    AppLocalizations l10n,
+  ) => _ArticleButton(
+    article: article,
+    color: parseHexColor(article.color) ?? parseHexColor(category.color),
+    quantity: draft.quantityOf(article.id),
+    soldOutText: l10n.menuSoldOut,
+    onTap: () => ref.read(draftControllerProvider.notifier).addOne(article.id),
+    onLongPress: () => _customize(article, data),
+  );
+
+  /// Categories as folders: the top level shows the main categories, a tap opens one with its
+  /// subcategories and articles.
+  Widget _folderBody(MasterData data, DraftState draft, AppLocalizations l10n) {
+    final current = data.categories
+        .where((c) => c.id == _folderId)
+        .firstOrNull;
+    final folders = [
+      for (final c in data.childrenOf(current?.id))
+        if (data.hasArticlesIn(c.id)) c,
+    ];
+    final articles = current == null ? <Article>[] : data.articlesOf(current.id);
+    final parent = data.categories
+        .where((c) => c.id == current?.parentId)
+        .firstOrNull;
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 16),
+      children: [
+        if (current != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+            child: Row(
+              children: [
+                TextButton.icon(
+                  key: const Key('folder-up'),
+                  onPressed: () => setState(() => _folderId = parent?.id),
+                  icon: const Icon(Icons.arrow_back),
+                  label: Text(parent?.name ?? l10n.menuFolderAll),
+                ),
+                Expanded(
+                  child: Text(
+                    current.name,
+                    textAlign: TextAlign.end,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (folders.isNotEmpty)
+          ButtonGrid(
+            minItemWidth: 150,
+            itemHeight: 72,
+            children: [
+              for (final c in folders)
+                ColoredButton(
+                  key: Key('folder-${c.id}'),
+                  color: parseHexColor(c.color),
+                  onPressed: () => setState(() => _folderId = c.id),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.folder_outlined),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          c.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        if (articles.isNotEmpty)
+          ButtonGrid(
+            minItemWidth: 150,
+            itemHeight: 72,
+            children: [
+              for (final a in articles)
+                _articleButton(a, current!, data, draft, l10n),
+            ],
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -93,6 +194,8 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     Widget body;
     if (data == null || data.articles.isEmpty) {
       body = Center(child: Text(l10n.menuEmpty));
+    } else if (data.settings.categoryFoldersEnabled) {
+      body = _folderBody(data, draft, l10n);
     } else {
       final categories = [...data.categories]
         ..sort((a, b) {
@@ -137,18 +240,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                 itemHeight: 72,
                 children: [
                   for (final article in data.articlesOf(category.id))
-                    _ArticleButton(
-                      article: article,
-                      color:
-                          parseHexColor(article.color) ??
-                          parseHexColor(category.color),
-                      quantity: draft.quantityOf(article.id),
-                      soldOutText: l10n.menuSoldOut,
-                      onTap: () => ref
-                          .read(draftControllerProvider.notifier)
-                          .addOne(article.id),
-                      onLongPress: () => _customize(article, data),
-                    ),
+                    _articleButton(article, category, data, draft, l10n),
                 ],
               ),
             ],

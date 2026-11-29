@@ -101,6 +101,8 @@
   },
   "menuTitle": "Karte",
   "menuEmpty": "Keine Artikel",
+  "menuFolderUp": "Zurück",
+  "menuFolderAll": "Alle Kategorien",
   "menuAdd": "Hinzufügen",
   "menuSoldOut": "ausverkauft",
   "menuQuantity": "Menge",
