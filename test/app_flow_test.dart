@@ -22,10 +22,14 @@ void main() {
   Widget app({
     Session? session,
     Map<String, dynamic>? settings,
+    Map<String, dynamic>? content,
     List<Order> open = const [],
   }) {
     orders = FakeOrdersRepository()..open.addAll(open);
-    masterData = FakeMasterDataRepository(settings: settings);
+    masterData = FakeMasterDataRepository(
+      settings: settings,
+      content: content,
+    );
     return ProviderScope(
       overrides: [
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(session)),
@@ -111,11 +115,13 @@ void main() {
   Future<void> openTable(
     WidgetTester tester, {
     Map<String, dynamic>? settings,
+    Map<String, dynamic>? content,
     List<Order> open = const [],
   }) async {
     await tester.pumpWidget(
       app(
         settings: settings,
+        content: content,
         open: open,
         session: const Session(
           accessToken: 'a',
@@ -129,6 +135,54 @@ void main() {
     await tester.tap(find.byKey(const Key('table-10')));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('with category folders the menu opens folder by folder', (
+    tester,
+  ) async {
+    await openTable(
+      tester,
+      settings: {'categoryFoldersEnabled': true},
+      content: {
+        'categories': [
+          {'id': 1, 'name': 'Getränke', 'sortOrder': 1},
+          {'id': 2, 'name': 'Essen', 'sortOrder': 2},
+          {'id': 3, 'name': 'Burger', 'sortOrder': 1, 'parentId': 2},
+        ],
+        'articles': [
+          {'id': 100, 'name': 'Cola', 'categoryId': 1, 'price': 4.5},
+          {'id': 101, 'name': 'Classic', 'categoryId': 3, 'price': 18},
+        ],
+      },
+    );
+    // top level: only the main categories
+    expect(find.byKey(const Key('folder-1')), findsOneWidget);
+    expect(find.byKey(const Key('folder-2')), findsOneWidget);
+    expect(find.byKey(const Key('article-100')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('folder-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-100')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-count-100')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('folder-up')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('folder-2')));
+    await tester.pumpAndSettle();
+    // subcategory is a folder of its own
+    expect(find.byKey(const Key('article-101')), findsNothing);
+    await tester.tap(find.byKey(const Key('folder-3')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-101')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('folder-up')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('folder-3')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('folder-up')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('folder-1')), findsOneWidget);
+  });
 
   testWidgets('a table opens the menu; every tap adds one', (tester) async {
     await openTable(tester);

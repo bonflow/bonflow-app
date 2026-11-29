@@ -50,6 +50,18 @@ void main() {
       expect(off.followUpEnabled, isFalse);
       expect(off.completionEnabled, isFalse);
     });
+
+    test('category folders are off unless the server switches them on', () {
+      expect(
+        MasterData.fromJson(masterDataJson).settings.categoryFoldersEnabled,
+        isFalse,
+      );
+      final on = MasterData.fromJson({
+        ...masterDataJson,
+        'settings': {'categoryFoldersEnabled': true},
+      });
+      expect(on.settings.categoryFoldersEnabled, isTrue);
+    });
   });
 
   group('colours', () {

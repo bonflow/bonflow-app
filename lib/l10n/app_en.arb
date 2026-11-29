@@ -59,6 +59,8 @@
   },
   "menuTitle": "Menu",
   "menuEmpty": "No items",
+  "menuFolderUp": "Back",
+  "menuFolderAll": "All categories",
   "menuAdd": "Add",
   "menuSoldOut": "sold out",
   "menuQuantity": "Quantity",
