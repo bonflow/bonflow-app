@@ -32,8 +32,15 @@ class ColoredButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = this.color;
+    // Rectangular with barely rounded corners; a thin line in the background colour separates
+    // neighbours that touch each other.
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(4),
+      side: BorderSide(color: Theme.of(context).colorScheme.surface),
+    );
     if (color == null) {
       return FilledButton.tonal(
+        style: FilledButton.styleFrom(shape: shape),
         onPressed: onPressed,
         onLongPress: onLongPress,
         child: child,
@@ -43,6 +50,7 @@ class ColoredButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: color,
         foregroundColor: onColor(color),
+        shape: shape,
       ),
       onPressed: onPressed,
       onLongPress: onLongPress,

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_error.dart';
+import '../../../core/ui/button_grid.dart';
 import '../../../core/ui/error_text.dart';
 import '../../../core/ui/hex_color.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -127,25 +128,22 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final article in data.articlesOf(category.id))
-                      _ArticleButton(
-                        article: article,
-                        color: parseHexColor(category.color),
-                        quantity: draft.quantityOf(article.id),
-                        soldOutText: l10n.menuSoldOut,
-                        onTap: () => ref
-                            .read(draftControllerProvider.notifier)
-                            .addOne(article.id),
-                        onLongPress: () => _customize(article, data),
-                      ),
-                  ],
-                ),
+              ButtonGrid(
+                minItemWidth: 150,
+                itemHeight: 72,
+                children: [
+                  for (final article in data.articlesOf(category.id))
+                    _ArticleButton(
+                      article: article,
+                      color: parseHexColor(category.color),
+                      quantity: draft.quantityOf(article.id),
+                      soldOutText: l10n.menuSoldOut,
+                      onTap: () => ref
+                          .read(draftControllerProvider.notifier)
+                          .addOne(article.id),
+                      onLongPress: () => _customize(article, data),
+                    ),
+                ],
               ),
             ],
         ],
@@ -372,10 +370,7 @@ class _ArticleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      width: 156,
-      height: 76,
-      child: Stack(
+    return Stack(
         children: [
           Positioned.fill(
             child: ColoredButton(
@@ -416,7 +411,7 @@ class _ArticleButton extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.error,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
                     '$quantity',
@@ -429,7 +424,6 @@ class _ArticleButton extends StatelessWidget {
               ),
             ),
         ],
-      ),
     );
   }
 }
