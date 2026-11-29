@@ -86,13 +86,18 @@ class FakeMasterDataRepository extends MasterDataRepository {
       }),
       super(Dio(), MemoryLocalStore());
 
-  final MasterData data;
+  /// Replaced by tests to simulate a change on the server.
+  MasterData data;
+  int refreshCount = 0;
 
   @override
   Future<MasterData?> cached() async => data;
 
   @override
-  Future<MasterData> refresh() async => data;
+  Future<MasterData> refresh() async {
+    refreshCount++;
+    return data;
+  }
 }
 
 class FakeOrdersRepository extends OrdersRepository {

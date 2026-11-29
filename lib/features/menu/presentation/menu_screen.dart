@@ -33,9 +33,11 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-      () => ref.read(draftControllerProvider.notifier).open(_tableId),
-    );
+    Future.microtask(() {
+      ref.read(draftControllerProvider.notifier).open(_tableId);
+      // settings (follow-up orders, courses, ...) may have been changed since the app started
+      ref.read(masterDataControllerProvider.notifier).refresh();
+    });
   }
 
   Future<void> _customize(Article article, MasterData data) async {

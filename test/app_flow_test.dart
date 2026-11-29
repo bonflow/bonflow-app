@@ -4,6 +4,7 @@ import 'package:bonflow_app/core/storage/token_store.dart';
 import 'package:bonflow_app/core/ui/version_label.dart';
 import 'package:bonflow_app/features/auth/application/server_url_controller.dart';
 import 'package:bonflow_app/features/auth/data/auth_repository.dart';
+import 'package:bonflow_app/features/masterdata/data/master_data.dart';
 import 'package:bonflow_app/features/masterdata/data/master_data_repository.dart';
 import 'package:bonflow_app/features/order/application/outbox_controller.dart';
 import 'package:bonflow_app/features/order/data/order_models.dart';
@@ -16,6 +17,7 @@ import 'support/fakes.dart';
 
 void main() {
   late FakeOrdersRepository orders;
+  late FakeMasterDataRepository masterData;
 
   Widget app({
     Session? session,
@@ -23,6 +25,7 @@ void main() {
     List<Order> open = const [],
   }) {
     orders = FakeOrdersRepository()..open.addAll(open);
+    masterData = FakeMasterDataRepository(settings: settings);
     return ProviderScope(
       overrides: [
         tokenStoreProvider.overrideWithValue(MemoryTokenStore(session)),
@@ -31,9 +34,7 @@ void main() {
             ..values[ServerUrlController.storeKey] = 'https://bonflow.test',
         ),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
-        masterDataRepositoryProvider.overrideWithValue(
-          FakeMasterDataRepository(settings: settings),
-        ),
+        masterDataRepositoryProvider.overrideWithValue(masterData),
         ordersRepositoryProvider.overrideWithValue(orders),
         outboxIntervalProvider.overrideWithValue(null),
       ],
@@ -291,5 +292,32 @@ void main() {
     await tester.pumpAndSettle();
     // first start: still asking for the server, not logged in
     expect(find.text('BonFlow v1.2.3'), findsOneWidget);
+  });
+
+  testWidgets('settings changed on the server arrive when a table is opened', (tester) async {
+    await tester.pumpWidget(
+      app(
+        session: const Session(
+          accessToken: 'a',
+          refreshToken: 'r',
+          waiterId: 1,
+          waiterName: 'Anna',
+        ),
+        open: [earlier],
+      ),
+    );
+    await tester.pumpAndSettle();
+    // the admin switches follow-up orders off while the app is open
+    masterData.data = MasterData.fromJson({
+      ...masterDataJson,
+      'settings': {'followUpEnabled': false},
+    });
+
+    await tester.tap(find.byKey(const Key('table-10')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('send-direct')), findsOneWidget);
   });
 }
