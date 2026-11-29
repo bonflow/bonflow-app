@@ -2,11 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/network/api_error.dart';
+import '../../../core/ui/error_text.dart';
 import '../../../core/ui/hex_color.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../masterdata/application/master_data_controller.dart';
 import '../../masterdata/data/master_data.dart';
 import '../../order/application/draft_controller.dart';
+import '../../order/application/outbox_controller.dart';
 import '../../order/data/order_models.dart';
 import '../../order/presentation/line_text.dart';
 
@@ -24,6 +27,7 @@ class MenuScreen extends ConsumerStatefulWidget {
 
 class _MenuScreenState extends ConsumerState<MenuScreen> {
   late final int _tableId = int.parse(widget.tableId);
+  bool _sending = false;
 
   @override
   void initState() {
@@ -41,6 +45,33 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     );
     if (line != null && mounted) {
       ref.read(draftControllerProvider.notifier).add(line);
+    }
+  }
+
+  /// Sends the draft as a new order (used when follow-up orders are switched off).
+  Future<void> _send() async {
+    final draft = ref.read(draftControllerProvider);
+    if (_sending || draft.lines.isEmpty) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sending = true);
+    try {
+      final sent = await ref
+          .read(outboxControllerProvider.notifier)
+          .submit(id: draft.id, tableId: _tableId, lines: draft.lines);
+      if (mounted) {
+        ref.read(draftControllerProvider.notifier).clear();
+        messenger.showSnackBar(
+          SnackBar(content: Text(sent ? l10n.orderSent : l10n.outboxQueued)),
+        );
+      }
+    } on ApiError catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorText(l10n, e))));
+    }
+    if (mounted) {
+      setState(() => _sending = false);
     }
   }
 
@@ -138,6 +169,17 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                   ? l10n.orderOpenOrders
                   : l10n.menuReview(draft.itemCount),
               onReview: () => context.push('/tables/$_tableId/order/review'),
+              // without follow-up orders every submission is a new order: send right here
+              onSend:
+                  data?.settings.followUpEnabled == false &&
+                      draft.lines.isNotEmpty
+                  ? (_sending ? null : _send)
+                  : null,
+              sendLabel: l10n.orderSend,
+              openOrdersLabel: l10n.orderOpenOrders,
+              canSend:
+                  data?.settings.followUpEnabled == false &&
+                  draft.lines.isNotEmpty,
             ),
           ),
           const Divider(height: 1),
@@ -156,6 +198,10 @@ class _DraftPanel extends StatelessWidget {
     required this.onChange,
     required this.reviewLabel,
     required this.onReview,
+    required this.onSend,
+    required this.sendLabel,
+    required this.openOrdersLabel,
+    required this.canSend,
   });
 
   final List<NewLine> lines;
@@ -163,6 +209,12 @@ class _DraftPanel extends StatelessWidget {
   final void Function(int index, int delta) onChange;
   final String reviewLabel;
   final VoidCallback onReview;
+
+  /// Direct send; null while sending. Shown instead of the review button if [canSend].
+  final VoidCallback? onSend;
+  final String sendLabel;
+  final String openOrdersLabel;
+  final bool canSend;
 
   @override
   Widget build(BuildContext context) {
@@ -250,15 +302,47 @@ class _DraftPanel extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                child: FilledButton.icon(
-                  key: const Key('open-review'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                  ),
-                  onPressed: onReview,
-                  icon: const Icon(Icons.receipt_long),
-                  label: Text(reviewLabel),
-                ),
+                child: canSend
+                    ? Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              key: const Key('open-review'),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              onPressed: onReview,
+                              icon: const Icon(Icons.receipt_long),
+                              label: Text(
+                                openOrdersLabel,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: FilledButton.icon(
+                              key: const Key('send-direct'),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              onPressed: onSend,
+                              icon: const Icon(Icons.send),
+                              label: Text(sendLabel),
+                            ),
+                          ),
+                        ],
+                      )
+                    : FilledButton.icon(
+                        key: const Key('open-review'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        onPressed: onReview,
+                        icon: const Icon(Icons.receipt_long),
+                        label: Text(reviewLabel),
+                      ),
               ),
             ],
           ),
