@@ -136,7 +136,14 @@ void main() {
     await tester.tap(find.byKey(const Key('article-100')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('article-count-100')), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('article-count-100')),
+        matching: find.text('2'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('line-quantity-0')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('open-review')));
     await tester.pumpAndSettle();
@@ -231,5 +238,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('order-o-earlier')), findsOneWidget);
     expect(find.byKey(const Key('complete-o-earlier')), findsNothing);
+  });
+
+  testWidgets('the selection above the buttons changes quantities', (tester) async {
+    await openTable(tester);
+    expect(find.byKey(const Key('line-0')), findsNothing);
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('line-plus-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('line-plus-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('line-minus-0')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-order')));
+    await tester.pumpAndSettle();
+
+    expect(orders.submitted.single.single.quantity, 2);
   });
 }
