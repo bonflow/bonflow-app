@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ui/error_text.dart';
+import '../../../core/ui/button_grid.dart';
 import '../../../core/ui/hex_color.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/application/session_controller.dart';
@@ -148,24 +149,20 @@ class _AreaSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          ButtonGrid(
+            minItemWidth: 112,
+            itemHeight: 72,
             children: [
               for (final table in tables)
-                SizedBox(
-                  width: 112,
-                  height: 72,
-                  child: ColoredButton(
-                    key: Key('table-${table.id}'),
-                    color: parseHexColor(table.color ?? area.color),
-                    onPressed: () => context.push('/tables/${table.id}/order'),
-                    child: Text(
-                      table.label,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                      ),
+                ColoredButton(
+                  key: Key('table-${table.id}'),
+                  color: parseHexColor(table.color ?? area.color),
+                  onPressed: () => context.push('/tables/${table.id}/order'),
+                  child: Text(
+                    table.label,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
