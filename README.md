@@ -106,7 +106,9 @@ Add four repository secrets (Settings → Secrets and variables → Actions): `A
 `ANDROID_KEY_PASSWORD`. For a local signed build create `android/key.properties` with
 `storeFile`, `storePassword`, `keyAlias` and `keyPassword` (the file is git-ignored).
 
-**Web:** the build is made for the path `/app/`. With the server's docker compose, set
+**Web:** the build is made for the path `/app/` and without a service worker
+(`--pwa-strategy=none`), so browsers load the current version after an update instead of
+keeping an old copy. With the server's docker compose, set
 `COMPOSE_PROFILES=web` in `.env` (the image above is copied into the proxy's volume; see
 `docs/setup-caddy.md` in `bonflow-server`) and open `https://<your-domain>/app/`; app and API then share one origin and the web app
 uses it as the server address on its own (no input at the login). On any other static web server it has to be
