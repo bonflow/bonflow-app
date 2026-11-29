@@ -69,6 +69,8 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
         messenger.showSnackBar(
           SnackBar(content: Text(sent ? l10n.orderSent : l10n.outboxQueued)),
         );
+        // back to the overview, ready for the next table
+        context.go('/tables');
       }
     } on ApiError catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(errorText(l10n, e))));
