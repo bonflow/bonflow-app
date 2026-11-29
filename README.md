@@ -1,5 +1,8 @@
 # bonflow-app
 
+**[BonFlow](https://bonflow.ch)**: self-hosted ordering system for restaurants and venues. More at
+[bonflow.ch](https://bonflow.ch).
+
 Flutter app for servers on the floor: log in, pick a table, take an order and submit it to
 [bonflow-server](https://github.com/bonflow/bonflow-server), which routes it to the stations
 (printers and displays). Payment is not part of this app.
