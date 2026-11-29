@@ -89,6 +89,7 @@
   "ticketNew": "neu",
   "ticketInProgress": "in Arbeit",
   "ticketDone": "fertig",
+  "menuDraftEmpty": "Noch nichts ausgewählt. Unten Artikel antippen.",
   "menuHint": "Antippen fügt hinzu. Gedrückt halten für Menge, Optionen und Notiz.",
   "menuReview": "Bestellung prüfen ({count})",
   "@menuReview": {

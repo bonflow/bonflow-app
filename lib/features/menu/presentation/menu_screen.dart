@@ -8,6 +8,7 @@ import '../../masterdata/application/master_data_controller.dart';
 import '../../masterdata/data/master_data.dart';
 import '../../order/application/draft_controller.dart';
 import '../../order/data/order_models.dart';
+import '../../order/presentation/line_text.dart';
 
 /// The menu of one table, the first screen after picking the table. A tap puts one more of the
 /// article into the draft; a long press opens a sheet for quantity, modifiers, course and note.
@@ -122,20 +123,144 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.orderForTable(label))),
-      body: body,
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilledButton.icon(
-            key: const Key('open-review'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            onPressed: () => context.push('/tables/$_tableId/order/review'),
-            icon: const Icon(Icons.receipt_long),
-            label: Text(
-              draft.itemCount == 0
+      // Selection on top (white), the article buttons below, within reach of the thumb.
+      body: Column(
+        children: [
+          Expanded(
+            flex: 2,
+            child: _DraftPanel(
+              lines: draft.lines,
+              data: data,
+              onChange: (index, delta) => ref
+                  .read(draftControllerProvider.notifier)
+                  .change(index, delta),
+              reviewLabel: draft.itemCount == 0
                   ? l10n.orderOpenOrders
                   : l10n.menuReview(draft.itemCount),
+              onReview: () => context.push('/tables/$_tableId/order/review'),
             ),
+          ),
+          const Divider(height: 1),
+          Expanded(flex: 3, child: body),
+        ],
+      ),
+    );
+  }
+}
+
+/// The articles picked so far with quantity buttons, and the way on to the review.
+class _DraftPanel extends StatelessWidget {
+  const _DraftPanel({
+    required this.lines,
+    required this.data,
+    required this.onChange,
+    required this.reviewLabel,
+    required this.onReview,
+  });
+
+  final List<NewLine> lines;
+  final MasterData? data;
+  final void Function(int index, int delta) onChange;
+  final String reviewLabel;
+  final VoidCallback onReview;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    const ink = Color(0xFF1B1B1F);
+    return ColoredBox(
+      color: Colors.white,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: ink),
+        child: IconTheme(
+          data: const IconThemeData(color: ink),
+          child: Column(
+            children: [
+              Expanded(
+                child: lines.isEmpty
+                    ? Center(
+                        child: Text(
+                          l10n.menuDraftEmpty,
+                          style: const TextStyle(color: Colors.black54),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: lines.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, i) {
+                          final line = lines[i];
+                          return Padding(
+                            key: Key('line-$i'),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        articleName(data, line.articleId),
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      ?lineDetails(
+                                        data,
+                                        line.modifierIds,
+                                        line.note,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  key: Key('line-minus-$i'),
+                                  tooltip: l10n.orderRemoveLine,
+                                  icon: Icon(
+                                    line.quantity > 1
+                                        ? Icons.remove_circle_outline
+                                        : Icons.delete_outline,
+                                  ),
+                                  onPressed: () => onChange(i, -1),
+                                ),
+                                SizedBox(
+                                  width: 32,
+                                  child: Text(
+                                    '${line.quantity}',
+                                    key: Key('line-quantity-$i'),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  key: Key('line-plus-$i'),
+                                  icon: const Icon(Icons.add_circle_outline),
+                                  onPressed: () => onChange(i, 1),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: FilledButton.icon(
+                  key: const Key('open-review'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: onReview,
+                  icon: const Icon(Icons.receipt_long),
+                  label: Text(reviewLabel),
+                ),
+              ),
+            ],
           ),
         ),
       ),

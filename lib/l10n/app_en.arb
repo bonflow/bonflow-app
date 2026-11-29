@@ -47,6 +47,7 @@
   "ticketNew": "new",
   "ticketInProgress": "in progress",
   "ticketDone": "done",
+  "menuDraftEmpty": "Nothing selected yet. Tap articles below.",
   "menuHint": "Tap to add. Press and hold for quantity, options and note.",
   "menuReview": "Review order ({count})",
   "@menuReview": {

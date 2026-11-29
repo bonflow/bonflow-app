@@ -11,6 +11,7 @@ import '../application/draft_controller.dart';
 import '../application/outbox_controller.dart';
 import '../application/table_orders_controller.dart';
 import '../data/order_models.dart';
+import 'line_text.dart';
 import '../data/orders_repository.dart';
 
 /// Review of one table, reached from the menu: the draft of new items (sent from here) and the
@@ -202,8 +203,8 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
               ListTile(
                 key: Key('draft-$i'),
                 contentPadding: EdgeInsets.zero,
-                title: Text(_articleName(data, draft[i].articleId)),
-                subtitle: _lineDetails(data, draft[i].modifierIds, draft[i].note),
+                title: Text(articleName(data, draft[i].articleId)),
+                subtitle: lineDetails(data, draft[i].modifierIds, draft[i].note),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -269,16 +270,6 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
   }
 }
 
-String _articleName(MasterData? data, int articleId) =>
-    data?.article(articleId)?.name ?? '#$articleId';
-
-Widget? _lineDetails(MasterData? data, List<int> modifierIds, String? note) {
-  final parts = [
-    for (final id in modifierIds) data?.modifierName(id) ?? '#$id',
-    if (note != null && note.trim().isNotEmpty) note.trim(),
-  ];
-  return parts.isEmpty ? null : Text(parts.join(' · '));
-}
 
 class _OrderCard extends StatelessWidget {
   const _OrderCard({
@@ -331,12 +322,12 @@ class _OrderCard extends StatelessWidget {
             for (final item in order.items)
               _ItemRow(
                 item: item,
-                name: _articleName(data, item.articleId),
-                details: _lineDetails(data, item.modifierIds, item.note),
+                name: articleName(data, item.articleId),
+                details: lineDetails(data, item.modifierIds, item.note),
                 cancelledMark: l10n.orderCancelledMark,
                 cancelTooltip: l10n.orderCancelItem,
                 onCancel: () =>
-                    onCancelItem(item, _articleName(data, item.articleId)),
+                    onCancelItem(item, articleName(data, item.articleId)),
               ),
             if (onComplete != null)
               Align(
