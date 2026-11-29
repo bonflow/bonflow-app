@@ -205,20 +205,31 @@ void main() {
     expect(find.byKey(const Key('target-o-earlier')), findsOneWidget);
   });
 
-  testWidgets('with follow-ups off, sending always creates a new order', (tester) async {
+  testWidgets('with follow-ups off, the menu sends right away as a new order', (tester) async {
     await openTable(
       tester,
       settings: {'followUpEnabled': false},
       open: [earlier],
     );
     await tester.tap(find.byKey(const Key('article-100')));
-    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.tap(find.byKey(const Key('article-100')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('send-order')));
+    await tester.tap(find.byKey(const Key('send-direct')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('target-new')), findsNothing);
     expect(orders.submitted, hasLength(1));
+    expect(orders.submitted.single.single.quantity, 2);
+    // the selection is empty again, the menu stays for the next round
+    expect(find.byKey(const Key('line-0')), findsNothing);
+    expect(find.byKey(const Key('article-100')), findsOneWidget);
+  });
+
+  testWidgets('with follow-ups on, the menu has no direct send', (tester) async {
+    await openTable(tester, open: [earlier]);
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('send-direct')), findsNothing);
   });
 
   testWidgets('completing is offered unless the server switched it off', (tester) async {
