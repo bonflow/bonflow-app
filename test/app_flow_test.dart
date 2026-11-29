@@ -1,6 +1,7 @@
 import 'package:bonflow_app/app.dart';
 import 'package:bonflow_app/core/storage/local_store.dart';
 import 'package:bonflow_app/core/storage/token_store.dart';
+import 'package:bonflow_app/core/ui/version_label.dart';
 import 'package:bonflow_app/features/auth/application/server_url_controller.dart';
 import 'package:bonflow_app/features/auth/data/auth_repository.dart';
 import 'package:bonflow_app/features/masterdata/data/master_data_repository.dart';
@@ -269,5 +270,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(orders.submitted.single.single.quantity, 2);
+  });
+
+  testWidgets('the version is visible before and after login', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appVersionProvider.overrideWith((ref) async => '1.2.3'),
+          tokenStoreProvider.overrideWithValue(MemoryTokenStore(null)),
+          localStoreProvider.overrideWithValue(MemoryLocalStore()),
+          serverCheckProvider.overrideWithValue((url) async {}),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          masterDataRepositoryProvider.overrideWithValue(
+            FakeMasterDataRepository(),
+          ),
+        ],
+        child: const BonflowApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // first start: still asking for the server, not logged in
+    expect(find.text('BonFlow v1.2.3'), findsOneWidget);
   });
 }

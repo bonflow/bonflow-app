@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ui/error_text.dart';
 import '../../../core/ui/button_grid.dart';
+import '../../../core/ui/version_label.dart';
 import '../../../core/ui/hex_color.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/application/session_controller.dart';
@@ -104,6 +105,7 @@ class TablesScreen extends ConsumerWidget {
     }
 
     return Scaffold(
+      bottomNavigationBar: const VersionLabel(),
       appBar: AppBar(
         title: Text(l10n.tablesTitle),
         actions: [

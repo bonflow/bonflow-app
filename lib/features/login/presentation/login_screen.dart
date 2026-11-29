@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ui/error_text.dart';
+import '../../../core/ui/version_label.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/application/server_url_controller.dart';
 import '../../auth/application/session_controller.dart';
@@ -33,6 +34,7 @@ class LoginScreen extends ConsumerWidget {
             ),
         ],
       ),
+      bottomNavigationBar: const VersionLabel(),
       body: server.restoring
           ? const Center(child: CircularProgressIndicator())
           : url == null
