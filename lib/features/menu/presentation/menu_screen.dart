@@ -139,8 +139,8 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
           ),
         if (folders.isNotEmpty)
           ButtonGrid(
-            minItemWidth: 150,
-            itemHeight: 72,
+            minItemWidth: 108,
+            itemHeight: 60,
             children: [
               for (final c in folders)
                 ColoredButton(
@@ -170,8 +170,8 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
           ),
         if (articles.isNotEmpty)
           ButtonGrid(
-            minItemWidth: 150,
-            itemHeight: 72,
+            minItemWidth: 108,
+            itemHeight: 60,
             children: [
               for (final a in articles)
                 _articleButton(a, current!, data, draft, l10n),
@@ -236,8 +236,8 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                 ),
               ),
               ButtonGrid(
-                minItemWidth: 150,
-                itemHeight: 72,
+                minItemWidth: 108,
+                itemHeight: 60,
                 children: [
                   for (final article in data.articlesOf(category.id))
                     _articleButton(article, category, data, draft, l10n),
@@ -340,7 +340,7 @@ class _DraftPanel extends StatelessWidget {
                           final line = lines[i];
                           return Padding(
                             key: Key('line-$i'),
-                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            padding: EdgeInsets.zero,
                             child: Row(
                               children: [
                                 Expanded(
@@ -351,7 +351,7 @@ class _DraftPanel extends StatelessWidget {
                                       Text(
                                         articleName(data, line.articleId),
                                         style: const TextStyle(
-                                          fontSize: 16,
+                                          fontSize: 14,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -365,6 +365,7 @@ class _DraftPanel extends StatelessWidget {
                                 ),
                                 IconButton(
                                   key: Key('line-minus-$i'),
+                                  visualDensity: VisualDensity.compact,
                                   tooltip: l10n.orderRemoveLine,
                                   icon: Icon(
                                     line.quantity > 1
@@ -374,19 +375,20 @@ class _DraftPanel extends StatelessWidget {
                                   onPressed: () => onChange(i, -1),
                                 ),
                                 SizedBox(
-                                  width: 32,
+                                  width: 28,
                                   child: Text(
                                     '${line.quantity}',
                                     key: Key('line-quantity-$i'),
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
-                                      fontSize: 18,
+                                      fontSize: 16,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ),
                                 IconButton(
                                   key: Key('line-plus-$i'),
+                                  visualDensity: VisualDensity.compact,
                                   icon: const Icon(Icons.add_circle_outline),
                                   onPressed: () => onChange(i, 1),
                                 ),
@@ -397,7 +399,7 @@ class _DraftPanel extends StatelessWidget {
                       ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
                 child: canSend
                     ? Row(
                         children: [
@@ -405,7 +407,7 @@ class _DraftPanel extends StatelessWidget {
                             child: OutlinedButton.icon(
                               key: const Key('open-review'),
                               style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
+                                minimumSize: const Size.fromHeight(44),
                               ),
                               onPressed: onReview,
                               icon: const Icon(Icons.receipt_long),
@@ -421,7 +423,7 @@ class _DraftPanel extends StatelessWidget {
                             child: FilledButton.icon(
                               key: const Key('send-direct'),
                               style: FilledButton.styleFrom(
-                                minimumSize: const Size.fromHeight(48),
+                                minimumSize: const Size.fromHeight(44),
                               ),
                               onPressed: onSend,
                               icon: const Icon(Icons.send),
@@ -433,7 +435,7 @@ class _DraftPanel extends StatelessWidget {
                     : FilledButton.icon(
                         key: const Key('open-review'),
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
+                          minimumSize: const Size.fromHeight(44),
                         ),
                         onPressed: onReview,
                         icon: const Icon(Icons.receipt_long),
@@ -485,15 +487,16 @@ class _ArticleButton extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
+                      height: 1.15,
                     ),
                   ),
                   Text(
                     article.soldOut
                         ? soldOutText
                         : article.price.toStringAsFixed(2),
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: 12),
                   ),
                 ],
               ),
