@@ -157,7 +157,8 @@ void main() {
 
     expect(orders.submitted, hasLength(1));
     expect(orders.submitted.single.single.quantity, 2);
-    expect(find.byKey(const Key('draft-0')), findsNothing);
+    // back on the table overview, ready for the next order
+    expect(find.byKey(const Key('table-10')), findsOneWidget);
   });
 
   testWidgets('long press asks for quantity, modifiers and note', (tester) async {
@@ -222,9 +223,9 @@ void main() {
     expect(find.byKey(const Key('target-new')), findsNothing);
     expect(orders.submitted, hasLength(1));
     expect(orders.submitted.single.single.quantity, 2);
-    // the selection is empty again, the menu stays for the next round
-    expect(find.byKey(const Key('line-0')), findsNothing);
-    expect(find.byKey(const Key('article-100')), findsOneWidget);
+    // back on the table overview, ready for the next order
+    expect(find.byKey(const Key('table-10')), findsOneWidget);
+    expect(find.byKey(const Key('article-100')), findsNothing);
   });
 
   testWidgets('with follow-ups on, the menu has no direct send', (tester) async {

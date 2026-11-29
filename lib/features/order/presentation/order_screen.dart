@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -106,6 +107,8 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
         messenger.showSnackBar(
           SnackBar(content: Text(sent ? l10n.orderSent : l10n.outboxQueued)),
         );
+        // back to the overview, ready for the next table
+        context.go('/tables');
       }
     });
   }
