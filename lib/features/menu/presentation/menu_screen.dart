@@ -139,7 +139,9 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                   for (final article in data.articlesOf(category.id))
                     _ArticleButton(
                       article: article,
-                      color: parseHexColor(category.color),
+                      color:
+                          parseHexColor(article.color) ??
+                          parseHexColor(category.color),
                       quantity: draft.quantityOf(article.id),
                       soldOutText: l10n.menuSoldOut,
                       onTap: () => ref

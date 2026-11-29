@@ -60,6 +60,21 @@ void main() {
       expect(data.categories.single.color, '#E53935');
     });
 
+    test('articles carry their own colour, none by default', () {
+      expect(MasterData.fromJson(masterDataJson).articles.single.color, isNull);
+      final data = MasterData.fromJson({
+        ...masterDataJson,
+        'articles': [
+          {
+            ...(masterDataJson['articles'] as List<dynamic>).single
+                as Map<String, dynamic>,
+            'color': '#43A047',
+          },
+        ],
+      });
+      expect(data.articles.single.color, '#43A047');
+    });
+
     test('hex colours are parsed and unreadable values ignored', () {
       expect(parseHexColor('#1E88E5'), const Color(0xFF1E88E5));
       expect(parseHexColor('blau'), isNull);

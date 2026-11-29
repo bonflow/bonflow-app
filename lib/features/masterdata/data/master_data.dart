@@ -203,6 +203,7 @@ class Article {
     this.shortName,
     this.stationId,
     this.soldOut = false,
+    this.color,
   });
 
   factory Article.fromJson(Map<String, dynamic> json) => Article(
@@ -213,6 +214,7 @@ class Article {
     price: (json['price'] as num?)?.toDouble() ?? 0,
     stationId: (json['stationId'] as num?)?.toInt(),
     soldOut: json['soldOut'] as bool? ?? false,
+    color: json['color'] as String?,
     modifierGroupIds: [
       for (final id in (json['modifierGroupIds'] as List<dynamic>? ?? <dynamic>[]))
         (id as num).toInt(),
@@ -231,6 +233,9 @@ class Article {
 
   /// Temporarily unavailable: shown, but cannot be ordered.
   final bool soldOut;
+
+  /// `#RRGGBB`, already resolved by the server (own colour, else category's).
+  final String? color;
 }
 
 class ModifierGroup {
