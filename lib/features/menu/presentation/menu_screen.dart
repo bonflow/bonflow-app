@@ -208,7 +208,7 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
         ButtonGrid(
           minItemWidth: 0,
           columns: layout.columns,
-          itemHeight: 60,
+          itemHeight: layout.rowHeight,
           children: [for (var i = 0; i < rows * layout.columns; i++) cell(i)],
         ),
       ],
