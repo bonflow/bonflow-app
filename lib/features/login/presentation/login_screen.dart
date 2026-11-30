@@ -392,8 +392,20 @@ class _PinDialogState extends ConsumerState<_PinDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // On a phone the dialog sits at the top: it then stays where it is when the keyboard comes up
+    // instead of being pushed up and cut off. Scrollable as a last resort on very small screens.
+    final compact = MediaQuery.sizeOf(context).height < 700;
     return AlertDialog(
-      title: Text(l10n.loginPinTitle(widget.waiter.displayName)),
+      alignment: compact ? Alignment.topCenter : null,
+      scrollable: true,
+      insetPadding: EdgeInsets.symmetric(horizontal: 24, vertical: compact ? 16 : 24),
+      titlePadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      title: Text(
+        l10n.loginPinTitle(widget.waiter.displayName),
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
       content: TextField(
         key: const Key('pin-field'),
         controller: _pin,
