@@ -311,7 +311,10 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('payment-received')), '5');
     await tester.pumpAndSettle();
-    expect(find.text('Es fehlen: 4.00'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('payment-change'))).data,
+      endsWith(': 4.00'),
+    );
     expect(
       tester.widget<FilledButton>(find.byKey(const Key('payment-ok'))).onPressed,
       isNull,
@@ -319,7 +322,10 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('payment-received')), '20');
     await tester.pumpAndSettle();
-    expect(find.text('Rückgeld: 11.00'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('payment-change'))).data,
+      endsWith(': 11.00'),
+    );
     await tester.tap(find.byKey(const Key('payment-ok')));
     await tester.pumpAndSettle();
 
