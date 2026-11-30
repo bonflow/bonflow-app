@@ -64,6 +64,34 @@ void main() {
     });
   });
 
+  group('menu layouts', () {
+    test('only custom layouts with a root replace the standard menu', () {
+      final data = MasterData.fromJson({
+        ...masterDataJson,
+        'layouts': [
+          {'deviceType': 'PHONE', 'mode': 'ALPHABETICAL', 'columns': 3},
+          {
+            'deviceType': 'TABLET',
+            'mode': 'CUSTOM',
+            'columns': 20,
+            'root': {
+              'id': 1,
+              'name': 'Start',
+              'slots': [
+                {'position': 1, 'articleId': 100},
+              ],
+            },
+          },
+        ],
+      });
+      expect(data.customLayoutFor('PHONE'), isNull);
+      final tablet = data.customLayoutFor('TABLET')!;
+      expect(tablet.columns, 8); // limited like on the server
+      expect(tablet.root!.slots.single.articleId, 100);
+      expect(MasterData.fromJson(masterDataJson).customLayoutFor('PHONE'), isNull);
+    });
+  });
+
   group('colours', () {
     test('master data carries the configured colours', () {
       final data = MasterData.fromJson(masterDataJson);

@@ -7,6 +7,7 @@ class ButtonGrid extends StatelessWidget {
     required this.minItemWidth,
     required this.itemHeight,
     required this.children,
+    this.columns,
     super.key,
   });
 
@@ -14,15 +15,20 @@ class ButtonGrid extends StatelessWidget {
   final double itemHeight;
   final List<Widget> children;
 
+  /// A fixed number of columns instead of the one derived from [minItemWidth].
+  final int? columns;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = (constraints.maxWidth / minItemWidth).floor().clamp(
-          1,
-          children.isEmpty ? 1 : children.length,
-        );
-        final width = constraints.maxWidth / columns;
+        final count =
+            columns ??
+            (constraints.maxWidth / minItemWidth).floor().clamp(
+              1,
+              children.isEmpty ? 1 : children.length,
+            );
+        final width = constraints.maxWidth / count;
         return Wrap(
           children: [
             for (final child in children)

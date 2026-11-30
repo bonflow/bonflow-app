@@ -34,6 +34,9 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
   /// The opened folder when categories are shown as folders; null = top level.
   int? _folderId;
 
+  /// Ids of the folders opened one after another in a custom arrangement.
+  final List<int> _layoutStack = [];
+
   @override
   void initState() {
     super.initState();
@@ -99,18 +102,118 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
 
   Widget _articleButton(
     Article article,
-    ArticleCategory category,
+    Color? fallbackColor,
     MasterData data,
     DraftState draft,
     AppLocalizations l10n,
   ) => _ArticleButton(
     article: article,
-    color: parseHexColor(article.color) ?? parseHexColor(category.color),
+    color: parseHexColor(article.color) ?? fallbackColor,
     quantity: draft.quantityOf(article.id),
     soldOutText: l10n.menuSoldOut,
     onTap: () => ref.read(draftControllerProvider.notifier).addOne(article.id),
     onLongPress: () => _customize(article, data),
   );
+
+  /// The custom arrangement made in the admin: a fixed grid per folder with empty places.
+  Widget _layoutBody(
+    MenuLayout layout,
+    MasterData data,
+    DraftState draft,
+    AppLocalizations l10n,
+  ) {
+    // follow the opened folders from the root; a folder that vanished leads back to the root
+    final trail = <MenuFolder>[layout.root!];
+    for (final id in _layoutStack) {
+      final next = trail.last.slots
+          .map((s) => s.folder)
+          .where((f) => f != null && f.id == id)
+          .firstOrNull;
+      if (next == null) {
+        break;
+      }
+      trail.add(next);
+    }
+    final folder = trail.last;
+    final slotAt = {for (final s in folder.slots) s.position: s};
+    final last = slotAt.keys.fold<int>(-1, (a, b) => a > b ? a : b);
+    final rows = last < 0 ? 0 : last ~/ layout.columns + 1;
+    Widget cell(int position) {
+      final slot = slotAt[position];
+      if (slot?.folder case final sub?) {
+        return ColoredButton(
+          key: Key('folder-${sub.id}'),
+          color: parseHexColor(sub.color),
+          onPressed: () => setState(() => _layoutStack.add(sub.id)),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.folder_outlined),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  sub.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      final article = slot?.articleId == null
+          ? null
+          : data.article(slot!.articleId!);
+      if (article == null) {
+        return const SizedBox.shrink();
+      }
+      return _articleButton(
+        article,
+        parseHexColor(folder.color),
+        data,
+        draft,
+        l10n,
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 16),
+      children: [
+        if (trail.length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 16, 0),
+            child: Row(
+              children: [
+                TextButton.icon(
+                  key: const Key('folder-up'),
+                  onPressed: () => setState(_layoutStack.removeLast),
+                  icon: const Icon(Icons.arrow_back),
+                  label: Text(trail[trail.length - 2].name),
+                ),
+                Expanded(
+                  child: Text(
+                    folder.name,
+                    textAlign: TextAlign.end,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ButtonGrid(
+          minItemWidth: 0,
+          columns: layout.columns,
+          itemHeight: 60,
+          children: [for (var i = 0; i < rows * layout.columns; i++) cell(i)],
+        ),
+      ],
+    );
+  }
 
   /// Categories as folders: the top level shows the main categories, a tap opens one with its
   /// subcategories and articles.
@@ -188,7 +291,13 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
             itemHeight: 60,
             children: [
               for (final a in articles)
-                _articleButton(a, current!, data, draft, l10n),
+                _articleButton(
+                  a,
+                  parseHexColor(current!.color),
+                  data,
+                  draft,
+                  l10n,
+                ),
             ],
           ),
       ],
@@ -208,6 +317,11 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     Widget body;
     if (data == null || data.articles.isEmpty) {
       body = Center(child: Text(l10n.menuEmpty));
+    } else if (data.customLayoutFor(
+          MediaQuery.sizeOf(context).shortestSide >= 600 ? 'TABLET' : 'PHONE',
+        )
+        case final layout?) {
+      body = _layoutBody(layout, data, draft, l10n);
     } else if (data.settings.categoryFoldersEnabled) {
       body = _folderBody(data, draft, l10n);
     } else {
@@ -254,7 +368,13 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
                 itemHeight: 60,
                 children: [
                   for (final article in data.articlesOf(category.id))
-                    _articleButton(article, category, data, draft, l10n),
+                    _articleButton(
+                      article,
+                      parseHexColor(category.color),
+                      data,
+                      draft,
+                      l10n,
+                    ),
                 ],
               ),
             ],
