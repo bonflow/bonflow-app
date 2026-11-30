@@ -184,6 +184,107 @@ void main() {
     expect(find.byKey(const Key('folder-1')), findsOneWidget);
   });
 
+  final arrangement = <String, dynamic>{
+    'articles': [
+      {'id': 100, 'name': 'Cola', 'categoryId': 1, 'price': 4.5},
+      {'id': 101, 'name': 'Kaffee', 'categoryId': 1, 'price': 4.2},
+    ],
+    'layouts': [
+      {
+        'deviceType': 'PHONE',
+        'mode': 'CUSTOM',
+        'columns': 3,
+        'root': {
+          'id': 1,
+          'name': 'Start',
+          'slots': [
+            {'position': 0, 'articleId': 100},
+            {
+              'position': 2,
+              'folder': {
+                'id': 50,
+                'name': 'Warm',
+                'slots': [
+                  {'position': 1, 'articleId': 101},
+                ],
+              },
+            },
+          ],
+        },
+      },
+      {
+        'deviceType': 'TABLET',
+        'mode': 'CUSTOM',
+        'columns': 6,
+        'root': {
+          'id': 2,
+          'name': 'Start',
+          'slots': [
+            {'position': 5, 'articleId': 101},
+          ],
+        },
+      },
+    ],
+  };
+
+  testWidgets('a phone shows its own arrangement with folders and gaps', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openTable(tester, content: arrangement);
+
+    // slot 0 and slot 2 of 3 columns: left edge and two thirds of the width
+    expect(find.byKey(const Key('article-101')), findsNothing);
+    expect(tester.getTopLeft(find.byKey(const Key('article-100'))).dx, 0);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('folder-50'))).dx,
+      closeTo(400 * 2 / 3, 1),
+    );
+
+    await tester.tap(find.byKey(const Key('folder-50')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-100')), findsNothing);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('article-101'))).dx,
+      closeTo(400 / 3, 1),
+    );
+    await tester.tap(find.byKey(const Key('article-101')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-count-101')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('folder-up')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-100')), findsOneWidget);
+  });
+
+  testWidgets('a tablet gets the arrangement of the tablet', (tester) async {
+    // the default test screen is 800 x 600: a tablet
+    await openTable(tester, content: arrangement);
+
+    expect(find.byKey(const Key('article-100')), findsNothing);
+    expect(find.byKey(const Key('article-101')), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('article-101'))).dx,
+      closeTo(800 * 5 / 6, 1),
+    );
+  });
+
+  testWidgets('alphabetical layouts keep the standard menu', (tester) async {
+    await openTable(
+      tester,
+      content: {
+        'layouts': [
+          {'deviceType': 'PHONE', 'mode': 'ALPHABETICAL', 'columns': 3},
+          {'deviceType': 'TABLET', 'mode': 'ALPHABETICAL', 'columns': 6},
+        ],
+      },
+    );
+
+    expect(find.byKey(const Key('article-100')), findsOneWidget);
+  });
+
   testWidgets('a table opens the menu; every tap adds one', (tester) async {
     await openTable(tester);
     expect(find.byKey(const Key('article-100')), findsOneWidget);

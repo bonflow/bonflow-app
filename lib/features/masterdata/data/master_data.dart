@@ -8,6 +8,7 @@ class MasterData {
     required this.articles,
     required this.modifierGroups,
     this.paymentMethods = const [],
+    this.layouts = const [],
     this.settings = const VenueSettings(),
   });
 
@@ -24,6 +25,7 @@ class MasterData {
       articles: list('articles', Article.fromJson),
       modifierGroups: list('modifierGroups', ModifierGroup.fromJson),
       paymentMethods: list('paymentMethods', PaymentMethod.fromJson),
+      layouts: list('layouts', MenuLayout.fromJson),
       settings: json['settings'] is Map<String, dynamic>
           ? VenueSettings.fromJson(json['settings'] as Map<String, dynamic>)
           : const VenueSettings(),
@@ -39,6 +41,9 @@ class MasterData {
 
   /// Active payment methods in display order.
   final List<PaymentMethod> paymentMethods;
+
+  /// Menu arrangement per device type; empty for servers that do not know it.
+  final List<MenuLayout> layouts;
   final VenueSettings settings;
 
   Article? article(int id) {
@@ -84,6 +89,16 @@ class MasterData {
     for (final station in stations) {
       if (station.id == id) {
         return station.name;
+      }
+    }
+    return null;
+  }
+
+  /// The custom arrangement for [deviceType] (`PHONE` or `TABLET`), null for the standard menu.
+  MenuLayout? customLayoutFor(String deviceType) {
+    for (final layout in layouts) {
+      if (layout.deviceType == deviceType && layout.custom && layout.root != null) {
+        return layout;
       }
     }
     return null;
@@ -316,4 +331,72 @@ class Modifier {
 
   final int id;
   final String name;
+}
+
+/// How the menu of one device type is arranged: [custom] layouts are a tree of folders, the
+/// others show the standard menu (all articles by category, alphabetically).
+class MenuLayout {
+  const MenuLayout({
+    required this.deviceType,
+    required this.custom,
+    required this.columns,
+    this.root,
+  });
+
+  factory MenuLayout.fromJson(Map<String, dynamic> json) => MenuLayout(
+    deviceType: json['deviceType'] as String,
+    custom: json['mode'] == 'CUSTOM',
+    columns: ((json['columns'] as num?)?.toInt() ?? 3).clamp(2, 8),
+    root: json['root'] is Map<String, dynamic>
+        ? MenuFolder.fromJson(json['root'] as Map<String, dynamic>)
+        : null,
+  );
+
+  final String deviceType;
+  final bool custom;
+  final int columns;
+  final MenuFolder? root;
+}
+
+/// One page of the grid. Slots are sorted by position (row * columns + column); positions
+/// without a slot stay empty.
+class MenuFolder {
+  const MenuFolder({
+    required this.id,
+    required this.name,
+    required this.slots,
+    this.color,
+  });
+
+  factory MenuFolder.fromJson(Map<String, dynamic> json) => MenuFolder(
+    id: (json['id'] as num).toInt(),
+    name: json['name'] as String,
+    color: json['color'] as String?,
+    slots: [
+      for (final slot in (json['slots'] as List<dynamic>? ?? <dynamic>[]))
+        MenuSlot.fromJson(slot as Map<String, dynamic>),
+    ],
+  );
+
+  final int id;
+  final String name;
+  final String? color;
+  final List<MenuSlot> slots;
+}
+
+/// Holds either an article or a subfolder.
+class MenuSlot {
+  const MenuSlot({required this.position, this.articleId, this.folder});
+
+  factory MenuSlot.fromJson(Map<String, dynamic> json) => MenuSlot(
+    position: (json['position'] as num).toInt(),
+    articleId: (json['articleId'] as num?)?.toInt(),
+    folder: json['folder'] is Map<String, dynamic>
+        ? MenuFolder.fromJson(json['folder'] as Map<String, dynamic>)
+        : null,
+  );
+
+  final int position;
+  final int? articleId;
+  final MenuFolder? folder;
 }
