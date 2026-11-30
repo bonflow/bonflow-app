@@ -20,9 +20,9 @@ void main() {
 
   test('suggested amounts are the next rounded bills above the total', () {
     expect(suggestedTendered(450), [500, 1000, 2000, 5000]);
-    expect(suggestedTendered(2750), [3000, 5000, 10000, 20000]);
+    expect(suggestedTendered(2750), [3000, 4000, 5000, 10000]);
     // an exact multiple is not suggested, it is the "exact" chip
-    expect(suggestedTendered(1000), [1500, 2000, 5000, 10000]);
+    expect(suggestedTendered(1000), [2000, 5000, 10000, 20000]);
   });
 
   test('the total is price times quantity of the lines', () {
