@@ -108,6 +108,7 @@ class FakeOrdersRepository extends OrdersRepository {
 
   final List<Order> open = [];
   final List<List<NewLine>> submitted = [];
+  final List<PaymentChoice?> payments = [];
 
   @override
   Future<Order> submit({
@@ -115,8 +116,10 @@ class FakeOrdersRepository extends OrdersRepository {
     required int tableId,
     required List<NewLine> lines,
     String? note,
+    PaymentChoice? payment,
   }) async {
     submitted.add(lines);
+    payments.add(payment);
     final order = Order.fromJson(
       orderJson(
         id: id,
@@ -186,11 +189,18 @@ class FlakyOrdersRepository extends FakeOrdersRepository {
     required int tableId,
     required List<NewLine> lines,
     String? note,
+    PaymentChoice? payment,
   }) {
     if (!online) {
       throw const ApiError(kind: ApiErrorKind.offline);
     }
-    return super.submit(id: id, tableId: tableId, lines: lines, note: note);
+    return super.submit(
+      id: id,
+      tableId: tableId,
+      lines: lines,
+      note: note,
+      payment: payment,
+    );
   }
 }
 
