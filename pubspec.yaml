@@ -23,6 +23,8 @@ dependencies:
   flutter_secure_storage: ^11.2.0 # tokens
   shared_preferences: ^2.5.3 # master data cache + ETag
   package_info_plus: any # version shown in the app
+  nsd: any # finds BonFlow servers in the local network (mDNS)
+  mobile_scanner: any # scans the QR code of the server address
 
   # Generated API client (see tool/generate_api.sh). Uncomment after generating it:
   # bonflow_api:
