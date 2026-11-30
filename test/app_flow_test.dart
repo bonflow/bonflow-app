@@ -259,6 +259,41 @@ void main() {
     expect(find.byKey(const Key('article-100')), findsOneWidget);
   });
 
+  testWidgets('the tile height comes from the arrangement', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tall = {
+      ...arrangement,
+      'layouts': [
+        {...(arrangement['layouts'] as List)[0] as Map, 'rowHeight': 90},
+      ],
+    };
+    await openTable(tester, content: tall);
+
+    expect(tester.getSize(find.byKey(const Key('article-100'))).height, 90);
+  });
+
+  testWidgets('the open folder survives a visit to the review', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openTable(tester, content: arrangement);
+
+    await tester.tap(find.byKey(const Key('folder-50')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('article-101')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('draft-0')), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article-101')), findsOneWidget);
+    expect(find.byKey(const Key('folder-up')), findsOneWidget);
+  });
+
   testWidgets('a tablet gets the arrangement of the tablet', (tester) async {
     // the default test screen is 800 x 600: a tablet
     await openTable(tester, content: arrangement);

@@ -340,6 +340,7 @@ class MenuLayout {
     required this.deviceType,
     required this.custom,
     required this.columns,
+    this.rowHeight = 60,
     this.root,
   });
 
@@ -347,6 +348,7 @@ class MenuLayout {
     deviceType: json['deviceType'] as String,
     custom: json['mode'] == 'CUSTOM',
     columns: ((json['columns'] as num?)?.toInt() ?? 3).clamp(2, 8),
+    rowHeight: ((json['rowHeight'] as num?)?.toDouble() ?? 60).clamp(40, 140),
     root: json['root'] is Map<String, dynamic>
         ? MenuFolder.fromJson(json['root'] as Map<String, dynamic>)
         : null,
@@ -355,6 +357,9 @@ class MenuLayout {
   final String deviceType;
   final bool custom;
   final int columns;
+
+  /// Height of a tile in dp, set per device type on the server.
+  final double rowHeight;
   final MenuFolder? root;
 }
 
