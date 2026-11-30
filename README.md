@@ -1,5 +1,13 @@
 # bonflow-app
 
+[![CI](https://github.com/bonflow/bonflow-app/actions/workflows/ci.yml/badge.svg)](https://github.com/bonflow/bonflow-app/actions/workflows/ci.yml)
+[![Release](https://github.com/bonflow/bonflow-app/actions/workflows/release.yml/badge.svg)](https://github.com/bonflow/bonflow-app/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/bonflow/bonflow-app?display_name=tag&sort=semver)](https://github.com/bonflow/bonflow-app/releases/latest)
+[![Contract](https://github.com/bonflow/bonflow-app/actions/workflows/contract.yml/badge.svg)](https://github.com/bonflow/bonflow-app/actions/workflows/contract.yml)
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Platforms](https://img.shields.io/badge/platform-Android%20%7C%20Web-informational)
+[![Website](https://img.shields.io/badge/web-bonflow.ch-blue)](https://bonflow.ch)
+
 **[BonFlow](https://bonflow.ch)**: self-hosted ordering system for restaurants and venues. More at
 [bonflow.ch](https://bonflow.ch).
 
