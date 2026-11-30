@@ -263,10 +263,13 @@ void main() {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final tall = {
+    final phone = Map<String, dynamic>.from(
+      (arrangement['layouts'] as List<dynamic>)[0] as Map,
+    );
+    final tall = <String, dynamic>{
       ...arrangement,
       'layouts': [
-        {...(arrangement['layouts'] as List)[0] as Map, 'rowHeight': 90},
+        {...phone, 'rowHeight': 90},
       ],
     };
     await openTable(tester, content: tall);
