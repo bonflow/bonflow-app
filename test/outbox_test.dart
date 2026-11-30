@@ -96,6 +96,7 @@ class _RejectingRepository extends FlakyOrdersRepository {
     required int tableId,
     required List<NewLine> lines,
     String? note,
+    PaymentChoice? payment,
   }) {
     throw ApiError(
       kind: reject ? ApiErrorKind.rejected : ApiErrorKind.offline,

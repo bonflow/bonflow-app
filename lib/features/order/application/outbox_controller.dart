@@ -57,12 +57,13 @@ class OutboxController extends Notifier<OutboxState> {
     required String id,
     required int tableId,
     required List<NewLine> lines,
+    PaymentChoice? payment,
   }) async {
     await _loaded;
     try {
       await ref
           .read(ordersRepositoryProvider)
-          .submit(id: id, tableId: tableId, lines: lines);
+          .submit(id: id, tableId: tableId, lines: lines, payment: payment);
       return true;
     } on ApiError catch (e) {
       if (!_retryable(e)) {
@@ -71,7 +72,12 @@ class OutboxController extends Notifier<OutboxState> {
       if (!ref.mounted) {
         return false;
       }
-      final order = PendingOrder(id: id, tableId: tableId, lines: lines);
+      final order = PendingOrder(
+        id: id,
+        tableId: tableId,
+        lines: lines,
+        payment: payment,
+      );
       final pending = [
         for (final p in state.pending)
           if (p.id != id) p,
@@ -96,7 +102,12 @@ class OutboxController extends Notifier<OutboxState> {
         try {
           await ref
               .read(ordersRepositoryProvider)
-              .submit(id: order.id, tableId: order.tableId, lines: order.lines);
+              .submit(
+                id: order.id,
+                tableId: order.tableId,
+                lines: order.lines,
+                payment: order.payment,
+              );
           await _remove(order, rejected: false);
         } on ApiError catch (e) {
           if (!ref.mounted || _retryable(e)) {

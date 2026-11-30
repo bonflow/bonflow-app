@@ -7,6 +7,7 @@ class MasterData {
     required this.categories,
     required this.articles,
     required this.modifierGroups,
+    this.paymentMethods = const [],
     this.settings = const VenueSettings(),
   });
 
@@ -22,6 +23,7 @@ class MasterData {
       categories: list('categories', ArticleCategory.fromJson),
       articles: list('articles', Article.fromJson),
       modifierGroups: list('modifierGroups', ModifierGroup.fromJson),
+      paymentMethods: list('paymentMethods', PaymentMethod.fromJson),
       settings: json['settings'] is Map<String, dynamic>
           ? VenueSettings.fromJson(json['settings'] as Map<String, dynamic>)
           : const VenueSettings(),
@@ -34,6 +36,9 @@ class MasterData {
   final List<ArticleCategory> categories;
   final List<Article> articles;
   final List<ModifierGroup> modifierGroups;
+
+  /// Active payment methods in display order.
+  final List<PaymentMethod> paymentMethods;
   final VenueSettings settings;
 
   Article? article(int id) {
@@ -110,6 +115,7 @@ class VenueSettings {
     this.followUpEnabled = true,
     this.completionEnabled = true,
     this.categoryFoldersEnabled = false,
+    this.paymentEnabled = false,
   });
 
   factory VenueSettings.fromJson(Map<String, dynamic> json) =>
@@ -118,6 +124,7 @@ class VenueSettings {
         followUpEnabled: json['followUpEnabled'] as bool? ?? true,
         completionEnabled: json['completionEnabled'] as bool? ?? true,
         categoryFoldersEnabled: json['categoryFoldersEnabled'] as bool? ?? false,
+        paymentEnabled: json['paymentEnabled'] as bool? ?? false,
       );
 
   /// Whether articles can be assigned to courses ("Gang").
@@ -132,6 +139,28 @@ class VenueSettings {
 
   /// Whether the menu shows the categories as folders instead of one long page.
   final bool categoryFoldersEnabled;
+
+  /// Whether the waiter settles the bill before an order is sent.
+  final bool paymentEnabled;
+}
+
+/// A way to pay. For [cash] the waiter enters the amount handed over and sees the change.
+class PaymentMethod {
+  const PaymentMethod({
+    required this.id,
+    required this.name,
+    this.cash = false,
+  });
+
+  factory PaymentMethod.fromJson(Map<String, dynamic> json) => PaymentMethod(
+    id: (json['id'] as num).toInt(),
+    name: json['name'] as String,
+    cash: json['cash'] as bool? ?? false,
+  );
+
+  final int id;
+  final String name;
+  final bool cash;
 }
 
 class Area {

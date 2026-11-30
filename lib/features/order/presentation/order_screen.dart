@@ -13,6 +13,7 @@ import '../application/outbox_controller.dart';
 import '../application/table_orders_controller.dart';
 import '../data/order_models.dart';
 import 'line_text.dart';
+import 'payment_sheet.dart';
 import '../data/orders_repository.dart';
 
 /// Review of one table, reached from the menu: the draft of new items (sent from here) and the
@@ -87,19 +88,33 @@ class _OrderScreenState extends ConsumerState<OrderScreen> {
     final lines = List<NewLine>.of(draft.lines);
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final (proceed, payment) = await askPayment(
+      context,
+      ref.read(masterDataControllerProvider).data,
+      lines,
+    );
+    if (!proceed || !mounted) {
+      return;
+    }
     await _run(() async {
       final repository = ref.read(ordersRepositoryProvider);
       var sent = true;
       if (targetOrderId == null) {
         sent = await ref
             .read(outboxControllerProvider.notifier)
-            .submit(id: draftId, tableId: _tableId, lines: lines);
+            .submit(
+              id: draftId,
+              tableId: _tableId,
+              lines: lines,
+              payment: payment,
+            );
       } else {
         final order = orders.firstWhere((o) => o.id == targetOrderId);
         await repository.addItems(
           orderId: order.id,
           submissionNo: order.nextSubmissionNo,
           lines: lines,
+          payment: payment,
         );
       }
       if (mounted) {

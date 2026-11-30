@@ -14,6 +14,31 @@ TicketStatus _status(String value) => switch (value) {
   _ => TicketStatus.newTicket,
 };
 
+/// How a submission was paid. [tenderedCents] (amount handed over) is only set for cash.
+class PaymentChoice {
+  const PaymentChoice({required this.methodId, this.tenderedCents});
+
+  factory PaymentChoice.fromJson(Map<String, dynamic> json) => PaymentChoice(
+    methodId: (json['methodId'] as num).toInt(),
+    tenderedCents: (json['tenderedCents'] as num?)?.toInt(),
+  );
+
+  final int methodId;
+  final int? tenderedCents;
+
+  /// Body of the API request.
+  Map<String, dynamic> toJson() => {
+    'methodId': methodId,
+    if (tenderedCents != null) 'tendered': tenderedCents! / 100,
+  };
+
+  /// Representation stored in the outbox (exact cents).
+  Map<String, dynamic> toStoreJson() => {
+    'methodId': methodId,
+    if (tenderedCents != null) 'tenderedCents': tenderedCents,
+  };
+}
+
 /// One line the waiter wants to send (not yet part of an order).
 class NewLine {
   const NewLine({

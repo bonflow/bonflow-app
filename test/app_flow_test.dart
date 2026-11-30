@@ -282,6 +282,121 @@ void main() {
     expect(find.byKey(const Key('article-100')), findsNothing);
   });
 
+  final paymentContent = <String, dynamic>{
+    'paymentMethods': [
+      {'id': 1, 'name': 'Bar', 'cash': true},
+      {'id': 2, 'name': 'Twint', 'cash': false},
+    ],
+  };
+
+  testWidgets('cash payment: amount received, change, then the order is sent', (
+    tester,
+  ) async {
+    await openTable(
+      tester,
+      settings: {'followUpEnabled': false, 'paymentEnabled': true},
+      content: paymentContent,
+    );
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-direct')));
+    await tester.pumpAndSettle();
+
+    // nothing is sent before the bill is settled: 2 x 4.50
+    expect(orders.submitted, isEmpty);
+    expect(find.text('9.00'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('payment-method-1')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('payment-received')), '5');
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('payment-change'))).data,
+      endsWith(': 4.00'),
+    );
+    expect(
+      tester.widget<FilledButton>(find.byKey(const Key('payment-ok'))).onPressed,
+      isNull,
+    );
+
+    await tester.enterText(find.byKey(const Key('payment-received')), '20');
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('payment-change'))).data,
+      endsWith(': 11.00'),
+    );
+    await tester.tap(find.byKey(const Key('payment-ok')));
+    await tester.pumpAndSettle();
+
+    expect(orders.submitted, hasLength(1));
+    expect(orders.payments.single?.methodId, 1);
+    expect(orders.payments.single?.tenderedCents, 2000);
+    expect(find.byKey(const Key('table-10')), findsOneWidget);
+  });
+
+  testWidgets('other payment methods are confirmed after paying externally', (
+    tester,
+  ) async {
+    await openTable(
+      tester,
+      settings: {'paymentEnabled': true},
+      content: paymentContent,
+    );
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-order')));
+    await tester.pumpAndSettle();
+
+    expect(orders.submitted, isEmpty);
+    await tester.tap(find.byKey(const Key('payment-method-2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('payment-received')), findsNothing);
+    expect(find.text('4.50'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('payment-ok')));
+    await tester.pumpAndSettle();
+
+    expect(orders.submitted, hasLength(1));
+    expect(orders.payments.single?.methodId, 2);
+    expect(orders.payments.single?.tenderedCents, isNull);
+  });
+
+  testWidgets('backing out of the payment sends nothing', (tester) async {
+    await openTable(
+      tester,
+      settings: {'followUpEnabled': false, 'paymentEnabled': true},
+      content: paymentContent,
+    );
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-direct')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10)); // dismiss the sheet
+    await tester.pumpAndSettle();
+
+    expect(orders.submitted, isEmpty);
+    expect(find.byKey(const Key('send-direct')), findsOneWidget);
+  });
+
+  testWidgets('without the payment setting orders are sent as before', (
+    tester,
+  ) async {
+    await openTable(
+      tester,
+      settings: {'followUpEnabled': false},
+      content: paymentContent,
+    );
+    await tester.tap(find.byKey(const Key('article-100')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-direct')));
+    await tester.pumpAndSettle();
+
+    expect(orders.submitted, hasLength(1));
+    expect(orders.payments.single, isNull);
+  });
+
   testWidgets('with follow-ups on, the menu has no direct send', (tester) async {
     await openTable(tester, open: [earlier]);
     await tester.tap(find.byKey(const Key('article-100')));

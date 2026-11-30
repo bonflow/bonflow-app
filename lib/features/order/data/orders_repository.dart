@@ -17,6 +17,7 @@ class OrdersRepository {
     required int tableId,
     required List<NewLine> lines,
     String? note,
+    PaymentChoice? payment,
   }) {
     return _call(
       () => _dio.post<Map<String, dynamic>>(
@@ -26,6 +27,7 @@ class OrdersRepository {
           'tableId': tableId,
           if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
           'items': [for (final line in lines) line.toJson()],
+          if (payment != null) 'payment': payment.toJson(),
         },
       ),
     );
@@ -36,6 +38,7 @@ class OrdersRepository {
     required String orderId,
     required int submissionNo,
     required List<NewLine> lines,
+    PaymentChoice? payment,
   }) {
     return _call(
       () => _dio.post<Map<String, dynamic>>(
@@ -43,6 +46,7 @@ class OrdersRepository {
         data: {
           'submissionNo': submissionNo,
           'items': [for (final line in lines) line.toJson()],
+          if (payment != null) 'payment': payment.toJson(),
         },
       ),
     );

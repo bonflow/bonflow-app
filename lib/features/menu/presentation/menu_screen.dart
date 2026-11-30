@@ -13,6 +13,7 @@ import '../../order/application/draft_controller.dart';
 import '../../order/application/outbox_controller.dart';
 import '../../order/data/order_models.dart';
 import '../../order/presentation/line_text.dart';
+import '../../order/presentation/payment_sheet.dart';
 
 /// The menu of one table, the first screen after picking the table. A tap puts one more of the
 /// article into the draft; a long press opens a sheet for quantity, modifiers, course and note.
@@ -62,11 +63,24 @@ class _MenuScreenState extends ConsumerState<MenuScreen> {
     }
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final (proceed, payment) = await askPayment(
+      context,
+      ref.read(masterDataControllerProvider).data,
+      draft.lines,
+    );
+    if (!proceed || !mounted) {
+      return;
+    }
     setState(() => _sending = true);
     try {
       final sent = await ref
           .read(outboxControllerProvider.notifier)
-          .submit(id: draft.id, tableId: _tableId, lines: draft.lines);
+          .submit(
+            id: draft.id,
+            tableId: _tableId,
+            lines: draft.lines,
+            payment: payment,
+          );
       if (mounted) {
         ref.read(draftControllerProvider.notifier).clear();
         messenger.showSnackBar(
