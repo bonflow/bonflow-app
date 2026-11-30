@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -264,13 +265,16 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
                       )
                     : Text(l10n.serverConnect),
               ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                key: const Key('server-scan'),
-                onPressed: _busy ? null : _scan,
-                icon: const Icon(Icons.qr_code_scanner),
-                label: Text(l10n.serverScan),
-              ),
+              // the browser only gives a camera to https pages: the web app uses its own server anyway
+              if (!kIsWeb) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('server-scan'),
+                  onPressed: _busy ? null : _scan,
+                  icon: const Icon(Icons.qr_code_scanner),
+                  label: Text(l10n.serverScan),
+                ),
+              ],
             ],
           ),
         ),
