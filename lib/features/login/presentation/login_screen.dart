@@ -6,6 +6,8 @@ import '../../../core/ui/version_label.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/application/server_url_controller.dart';
 import '../../auth/application/session_controller.dart';
+import '../../auth/data/server_discovery.dart';
+import '../../auth/presentation/qr_scan_screen.dart';
 import '../../auth/data/auth_repository.dart';
 
 /// Shared phones: pick your name from the list, then enter the PIN. The server address is
@@ -157,6 +159,15 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
     super.dispose();
   }
 
+  Future<void> _scan() async {
+    final scanned = await ref.read(qrScannerProvider)(context);
+    if (scanned == null || !mounted) {
+      return;
+    }
+    _url.text = scanned;
+    await _connect();
+  }
+
   Future<void> _connect() async {
     final l10n = AppLocalizations.of(context);
     if (_busy) {
@@ -189,6 +200,10 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final discovery = ref.watch(serverDiscoveryProvider);
+    final found = discovery.supported
+        ? ref.watch(discoveredServersProvider).asData?.value ?? const []
+        : const <DiscoveredServer>[];
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -200,6 +215,29 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
             children: [
               Text(l10n.serverIntro, textAlign: TextAlign.center),
               const SizedBox(height: 16),
+              if (discovery.supported) ...[
+                Text(
+                  found.isEmpty ? l10n.serverSearching : l10n.serverDiscovered,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                for (final server in found)
+                  Card(
+                    child: ListTile(
+                      key: Key('discovered-${server.url}'),
+                      leading: const Icon(Icons.dns_outlined),
+                      title: Text(server.name),
+                      subtitle: Text(server.url),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _busy
+                          ? null
+                          : () {
+                              _url.text = server.url;
+                              _connect();
+                            },
+                    ),
+                  ),
+                const SizedBox(height: 16),
+              ],
               TextField(
                 key: const Key('server-url-field'),
                 controller: _url,
@@ -225,6 +263,13 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Text(l10n.serverConnect),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('server-scan'),
+                onPressed: _busy ? null : _scan,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(l10n.serverScan),
               ),
             ],
           ),

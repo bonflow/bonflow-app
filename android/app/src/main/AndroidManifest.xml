@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The debug/profile manifests already declare it; release builds need it here to reach the server. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- finding the server in the local network (mDNS) and scanning its QR code -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
     <application
         android:label="bonflow_app"
         android:name="${applicationName}"

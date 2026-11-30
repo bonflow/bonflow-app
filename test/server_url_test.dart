@@ -4,6 +4,8 @@ import 'package:bonflow_app/core/storage/local_store.dart';
 import 'package:bonflow_app/core/storage/token_store.dart';
 import 'package:bonflow_app/features/auth/application/server_url_controller.dart';
 import 'package:bonflow_app/features/auth/data/auth_repository.dart';
+import 'package:bonflow_app/features/auth/data/server_discovery.dart';
+import 'package:bonflow_app/features/auth/presentation/qr_scan_screen.dart';
 import 'package:bonflow_app/features/masterdata/data/master_data_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -159,6 +161,78 @@ void main() {
     });
   });
 
+  group('discoveredUrl', () {
+    test('prefers the address the server announced', () {
+      expect(
+        discoveredUrl(announcedUrl: ' https://bonflow.lan ', host: '10.0.0.5', port: 443),
+        'https://bonflow.lan',
+      );
+    });
+
+    test('falls back to host and port', () {
+      expect(discoveredUrl(host: '10.0.0.5', port: 8080), 'http://10.0.0.5:8080');
+      expect(discoveredUrl(host: '10.0.0.5', port: 443), 'https://10.0.0.5');
+      expect(discoveredUrl(host: '10.0.0.5', port: 80), 'http://10.0.0.5');
+      expect(discoveredUrl(announcedUrl: ' ', host: null, port: 80), isNull);
+    });
+  });
+
+  testWidgets('servers found in the network are listed and connect with one tap', (tester) async {
+    final checked = <String>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tokenStoreProvider.overrideWithValue(MemoryTokenStore(null)),
+          localStoreProvider.overrideWithValue(MemoryLocalStore()),
+          serverCheckProvider.overrideWithValue((url) async => checked.add(url)),
+          serverDiscoveryProvider.overrideWithValue(
+            _FakeDiscovery(const [
+              DiscoveredServer(name: 'Rössli', url: 'https://bonflow.lan'),
+              DiscoveredServer(name: 'Bar', url: 'http://10.0.0.7:8080'),
+            ]),
+          ),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          masterDataRepositoryProvider.overrideWithValue(FakeMasterDataRepository()),
+        ],
+        child: const BonflowApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rössli'), findsOneWidget);
+    expect(find.text('Bar'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('discovered-https://bonflow.lan')));
+    await tester.pumpAndSettle();
+
+    expect(checked, ['https://bonflow.lan']);
+    expect(find.byKey(const Key('waiter-1')), findsOneWidget);
+  });
+
+  testWidgets('a scanned QR code connects to the address in it', (tester) async {
+    final checked = <String>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tokenStoreProvider.overrideWithValue(MemoryTokenStore(null)),
+          localStoreProvider.overrideWithValue(MemoryLocalStore()),
+          serverCheckProvider.overrideWithValue((url) async => checked.add(url)),
+          serverDiscoveryProvider.overrideWithValue(const NoDiscovery()),
+          qrScannerProvider.overrideWithValue((context) async => 'https://bonflow.lan/'),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          masterDataRepositoryProvider.overrideWithValue(FakeMasterDataRepository()),
+        ],
+        child: const BonflowApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('server-scan')));
+    await tester.pumpAndSettle();
+
+    expect(checked, ['https://bonflow.lan']);
+    expect(find.byKey(const Key('waiter-1')), findsOneWidget);
+  });
+
   testWidgets('first start asks for the server, then shows the waiters', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -182,4 +256,16 @@ void main() {
     expect(find.byKey(const Key('waiter-1')), findsOneWidget);
     expect(find.byKey(const Key('change-server')), findsOneWidget);
   });
+}
+
+class _FakeDiscovery implements ServerDiscovery {
+  _FakeDiscovery(this.servers);
+
+  final List<DiscoveredServer> servers;
+
+  @override
+  bool get supported => true;
+
+  @override
+  Stream<List<DiscoveredServer>> discover() => Stream.value(servers);
 }
