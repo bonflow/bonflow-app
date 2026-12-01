@@ -12,7 +12,12 @@ class ApiError implements Exception {
     if (error is DioException) {
       final response = error.response;
       if (response == null) {
-        return const ApiError(kind: ApiErrorKind.offline);
+        final certificate =
+            error.type == DioExceptionType.badCertificate ||
+            '${error.error}'.contains('CERTIFICATE_VERIFY_FAILED');
+        return ApiError(
+          kind: certificate ? ApiErrorKind.untrusted : ApiErrorKind.offline,
+        );
       }
       final data = response.data;
       final detail = data is Map ? data['detail'] as String? : null;
@@ -44,6 +49,9 @@ class ApiError implements Exception {
 enum ApiErrorKind {
   /// The server could not be reached.
   offline,
+
+  /// The server answered with a certificate the app does not trust.
+  untrusted,
   unauthorized,
   notFound,
 

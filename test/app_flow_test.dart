@@ -589,7 +589,7 @@ void main() {
           appVersionProvider.overrideWith((ref) async => '1.2.3'),
           tokenStoreProvider.overrideWithValue(MemoryTokenStore(null)),
           localStoreProvider.overrideWithValue(MemoryLocalStore()),
-          serverCheckProvider.overrideWithValue((url) async {}),
+          serverCheckProvider.overrideWithValue((url, {ca}) async {}),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           masterDataRepositoryProvider.overrideWithValue(
             FakeMasterDataRepository(),

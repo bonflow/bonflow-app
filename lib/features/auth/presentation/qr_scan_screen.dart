@@ -31,7 +31,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
     }
     for (final barcode in capture.barcodes) {
       final value = barcode.rawValue;
-      if (value != null && normalizeServerUrl(value) != null) {
+      if (value != null && parseConnectCode(value) != null) {
         _done = true;
         Navigator.of(context).pop(value);
         return;

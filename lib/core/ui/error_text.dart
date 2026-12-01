@@ -6,6 +6,7 @@ String errorText(AppLocalizations l10n, Object error) {
   final apiError = ApiError.from(error);
   return switch (apiError.kind) {
     ApiErrorKind.offline => l10n.errorOffline,
+    ApiErrorKind.untrusted => l10n.errorCertificate,
     ApiErrorKind.conflict => l10n.errorConflict,
     ApiErrorKind.rejected => apiError.detail ?? l10n.errorGeneric,
     _ => l10n.errorGeneric,

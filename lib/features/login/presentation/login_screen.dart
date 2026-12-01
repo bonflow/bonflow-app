@@ -165,11 +165,15 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
     if (scanned == null || !mounted) {
       return;
     }
-    _url.text = scanned;
-    await _connect();
+    final code = parseConnectCode(scanned);
+    if (code == null) {
+      return;
+    }
+    _url.text = code.url;
+    await _connect(ca: code.ca);
   }
 
-  Future<void> _connect() async {
+  Future<void> _connect({String? ca}) async {
     final l10n = AppLocalizations.of(context);
     if (_busy) {
       return;
@@ -180,7 +184,7 @@ class _ServerFormState extends ConsumerState<_ServerForm> {
     });
     String? error;
     try {
-      await ref.read(serverUrlControllerProvider.notifier).connect(_url.text);
+      await ref.read(serverUrlControllerProvider.notifier).connect(_url.text, ca: ca);
     } on InvalidServerUrlException {
       error = l10n.serverUrlInvalid;
     } on Object catch (e) {
