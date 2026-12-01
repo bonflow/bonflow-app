@@ -1,11 +1,11 @@
 {
-    "name": "bonflow_app",
-    "short_name": "bonflow_app",
+    "name": "BonFlow",
+    "short_name": "BonFlow",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#faf7f2",
+    "theme_color": "#1f2d3a",
+    "description": "BonFlow: Bestellungen im Lokal aufnehmen",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
