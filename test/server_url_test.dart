@@ -214,7 +214,7 @@ void main() {
     });
 
     test('rejects anything else', () {
-      expect(parseConnectCode('hello world'), isNull);
+      expect(parseConnectCode('ftp://bonflow.lan'), isNull);
       expect(parseConnectCode('{"url": 5'), isNull);
       expect(parseConnectCode('{"ca":"AAAA"}'), isNull);
       expect(parseConnectCode('{}'), isNull);
