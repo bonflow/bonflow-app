@@ -7,6 +7,7 @@ import 'package:bonflow_app/features/auth/data/auth_repository.dart';
 import 'package:bonflow_app/features/auth/data/server_discovery.dart';
 import 'package:bonflow_app/features/auth/presentation/qr_scan_screen.dart';
 import 'package:bonflow_app/features/masterdata/data/master_data_repository.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,14 +57,16 @@ void main() {
   group('ServerUrlController', () {
     late MemoryLocalStore store;
     late List<String> checked;
+    late List<String?> checkedCa;
     Object? failure;
 
     ProviderContainer container() {
       final c = ProviderContainer(
         overrides: [
           localStoreProvider.overrideWithValue(store),
-          serverCheckProvider.overrideWithValue((url) async {
+          serverCheckProvider.overrideWithValue((url, {ca}) async {
             checked.add(url);
+            checkedCa.add(ca);
             if (failure != null) {
               throw failure!;
             }
@@ -77,6 +80,7 @@ void main() {
     setUp(() {
       store = MemoryLocalStore();
       checked = [];
+      checkedCa = [];
       failure = null;
     });
 
@@ -91,6 +95,32 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(second.read(serverUrlControllerProvider).restoring, isFalse);
       expect(second.read(serverUrlControllerProvider).url, 'https://bonflow.example.ch');
+    });
+
+    test('keeps the certificate authority of a server for this very address', () async {
+      final first = container();
+      final controller = first.read(serverUrlControllerProvider.notifier);
+      await controller.connect('https://bonflow.lan', ca: 'PEM-1');
+      expect(checkedCa, ['PEM-1']);
+      expect(first.read(serverUrlControllerProvider).ca, 'PEM-1');
+      expect(store.values[ServerUrlController.caStoreKey], 'PEM-1');
+
+      // typing the same address again must not lose it
+      await controller.connect('bonflow.lan');
+      expect(checkedCa, ['PEM-1', 'PEM-1']);
+      expect(first.read(serverUrlControllerProvider).ca, 'PEM-1');
+
+      // it is restored together with the address
+      final second = container();
+      second.read(serverUrlControllerProvider);
+      await Future<void>.delayed(Duration.zero);
+      expect(second.read(serverUrlControllerProvider).ca, 'PEM-1');
+
+      // another server does not inherit it
+      await second.read(serverUrlControllerProvider.notifier).connect('https://other.example.ch');
+      expect(checkedCa.last, isNull);
+      expect(second.read(serverUrlControllerProvider).ca, isNull);
+      expect(store.values.containsKey(ServerUrlController.caStoreKey), isFalse);
     });
 
     test('does not store an unreachable server', () async {
@@ -119,7 +149,7 @@ void main() {
           overrides: [
             localStoreProvider.overrideWithValue(store),
             webBaseUriProvider.overrideWithValue(web),
-            serverCheckProvider.overrideWithValue((url) async {
+            serverCheckProvider.overrideWithValue((url, {ca}) async {
               checked.add(url);
               if (failure != null) {
                 throw failure!;
@@ -161,6 +191,61 @@ void main() {
     });
   });
 
+  group('parseConnectCode', () {
+    test('a plain address', () {
+      final code = parseConnectCode(' https://bonflow.lan/ ')!;
+      expect(code.url, 'https://bonflow.lan');
+      expect(code.ca, isNull);
+    });
+
+    test('an address with the certificate authority, wrapped as PEM', () {
+      final body = 'A' * 100;
+      final code = parseConnectCode('{"url":"https://bonflow.lan","ca":"$body"}')!;
+      expect(code.url, 'https://bonflow.lan');
+      expect(code.ca, startsWith('-----BEGIN CERTIFICATE-----\n${'A' * 64}\n${'A' * 36}\n'));
+      expect(code.ca, endsWith('-----END CERTIFICATE-----\n'));
+    });
+
+    test('a PEM certificate is kept as it is', () {
+      const pem = '-----BEGIN CERTIFICATE-----\\nMIIB\\n-----END CERTIFICATE-----';
+      final code = parseConnectCode('{"url":"bonflow.lan","ca":"$pem"}')!;
+      expect(code.url, 'https://bonflow.lan');
+      expect(code.ca, contains('BEGIN CERTIFICATE'));
+    });
+
+    test('rejects anything else', () {
+      expect(parseConnectCode('ftp://bonflow.lan'), isNull);
+      expect(parseConnectCode('{"url": 5'), isNull);
+      expect(parseConnectCode('{"ca":"AAAA"}'), isNull);
+      expect(parseConnectCode('{}'), isNull);
+    });
+
+    test('ignores a certificate that is not base64', () {
+      expect(parseConnectCode('{"url":"bonflow.lan","ca":"not base64!"}')!.ca, isNull);
+    });
+  });
+
+  group('certificate errors', () {
+    test('a failed certificate check is told apart from an unreachable server', () {
+      final bad = DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.badCertificate,
+      );
+      final handshake = DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionError,
+        error: 'HandshakeException: CERTIFICATE_VERIFY_FAILED: self signed certificate',
+      );
+      final down = DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionTimeout,
+      );
+      expect(ApiError.from(bad).kind, ApiErrorKind.untrusted);
+      expect(ApiError.from(handshake).kind, ApiErrorKind.untrusted);
+      expect(ApiError.from(down).kind, ApiErrorKind.offline);
+    });
+  });
+
   group('discoveredUrl', () {
     test('prefers the address the server announced', () {
       expect(
@@ -184,7 +269,7 @@ void main() {
         overrides: [
           tokenStoreProvider.overrideWithValue(MemoryTokenStore(null)),
           localStoreProvider.overrideWithValue(MemoryLocalStore()),
-          serverCheckProvider.overrideWithValue((url) async => checked.add(url)),
+          serverCheckProvider.overrideWithValue((url, {ca}) async => checked.add(url)),
           serverDiscoveryProvider.overrideWithValue(
             _FakeDiscovery(const [
               DiscoveredServer(name: 'Rössli', url: 'https://bonflow.lan'),
@@ -210,14 +295,20 @@ void main() {
 
   testWidgets('a scanned QR code connects to the address in it', (tester) async {
     final checked = <String>[];
+    final authorities = <String?>[];
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           tokenStoreProvider.overrideWithValue(MemoryTokenStore(null)),
           localStoreProvider.overrideWithValue(MemoryLocalStore()),
-          serverCheckProvider.overrideWithValue((url) async => checked.add(url)),
+          serverCheckProvider.overrideWithValue((url, {ca}) async {
+            checked.add(url);
+            authorities.add(ca);
+          }),
           serverDiscoveryProvider.overrideWithValue(const NoDiscovery()),
-          qrScannerProvider.overrideWithValue((context) async => 'https://bonflow.lan/'),
+          qrScannerProvider.overrideWithValue(
+            (context) async => '{"url":"https://bonflow.lan/","ca":"QUJD"}',
+          ),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           masterDataRepositoryProvider.overrideWithValue(FakeMasterDataRepository()),
         ],
@@ -230,6 +321,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(checked, ['https://bonflow.lan']);
+    expect(authorities.single, contains('-----BEGIN CERTIFICATE-----\nQUJD\n'));
     expect(find.byKey(const Key('waiter-1')), findsOneWidget);
   });
 
@@ -239,7 +331,7 @@ void main() {
         overrides: [
           tokenStoreProvider.overrideWithValue(MemoryTokenStore(null)),
           localStoreProvider.overrideWithValue(MemoryLocalStore()),
-          serverCheckProvider.overrideWithValue((url) async {}),
+          serverCheckProvider.overrideWithValue((url, {ca}) async {}),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           masterDataRepositoryProvider.overrideWithValue(FakeMasterDataRepository()),
         ],

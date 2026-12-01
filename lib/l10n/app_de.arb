@@ -35,6 +35,7 @@
   "serverUrlInvalid": "Das ist keine gültige Adresse.",
   "loginNoWaiters": "Keine Mitarbeitenden vorhanden. Bitte im Admin anlegen.",
   "errorOffline": "Server nicht erreichbar",
+  "errorCertificate": "Dem Zertifikat des Servers wird nicht vertraut. Bitte den QR-Code im Admin («App verbinden») scannen.",
   "errorGeneric": "Das hat nicht geklappt",
   "errorConflict": "Die Bestellung wurde inzwischen geändert. Bitte prüfen und erneut senden.",
   "retry": "Erneut versuchen",

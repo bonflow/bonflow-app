@@ -128,6 +128,7 @@ class OutboxController extends Notifier<OutboxState> {
   /// the login screen where the queue is retried after the next login.
   bool _retryable(ApiError e) =>
       e.kind == ApiErrorKind.offline ||
+      e.kind == ApiErrorKind.untrusted ||
       e.kind == ApiErrorKind.server ||
       e.kind == ApiErrorKind.unauthorized ||
       e.kind == ApiErrorKind.tooManyRequests;

@@ -21,6 +21,7 @@
   "serverUrlInvalid": "That is not a valid address.",
   "loginNoWaiters": "No staff available. Please create some in the admin.",
   "errorOffline": "Server not reachable",
+  "errorCertificate": "The server's certificate is not trusted. Please scan the QR code in the admin (\"Connect app\").",
   "errorGeneric": "Something went wrong",
   "errorConflict": "The order changed in the meantime. Please check and send again.",
   "retry": "Try again",

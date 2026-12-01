@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/application/server_url_controller.dart';
 import '../../features/auth/application/session_controller.dart';
-import 'base_options.dart';
+import 'dio_factory.dart';
 
 /// HTTP client of the app: sends the access token and, when the server answers 401, refreshes
 /// the tokens once and repeats the request. If the refresh fails the waiter is logged out.
 final dioProvider = Provider<Dio>((ref) {
-  final url = ref.watch(serverUrlControllerProvider).url ?? '';
-  final dio = Dio(baseOptions(url));
+  final server = ref.watch(serverUrlControllerProvider);
+  final dio = createDio(server.url ?? '', ca: server.ca);
   dio.interceptors.add(
     _AuthInterceptor(dio, ref.read(sessionControllerProvider.notifier)),
   );
