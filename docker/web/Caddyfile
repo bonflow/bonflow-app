@@ -1,0 +1,23 @@
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	# The web build is made for the base path /app/ (--base-href /app/).
+	redir / /app/
+	redir /app /app/
+
+	handle_path /app/* {
+		root * /webapp
+		# Flutter web files have no hashes in their names: always revalidate (ETag), so a
+		# browser loads the new version right after an update.
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle {
+		respond "Not found" 404
+	}
+}

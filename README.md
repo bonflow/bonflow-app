@@ -116,11 +116,30 @@ Add four repository secrets (Settings → Secrets and variables → Actions): `A
 
 **Web:** the build is made for the path `/app/` and without a service worker
 (`--pwa-strategy=none`), so browsers load the current version after an update instead of
-keeping an old copy. With the server's docker compose, set
-`COMPOSE_PROFILES=web` in `.env` (the image above is copied into the proxy's volume; see
-`docs/setup-caddy.md` in `bonflow-server`) and open `https://<your-domain>/app/`; app and API then share one origin and the web app
-uses it as the server address on its own (no input at the login). On any other static web server it has to be
-served under `/app/`; if it runs on another origin, set `BONFLOW_API_ALLOWED_ORIGINS` on the server.
+keeping an old copy. The image above can be used in two ways:
+
+- **Serve (default):** the container serves the app itself with Caddy on port 80 under `/app/`
+  and keeps running, so it updates like any other container (`docker compose pull && docker
+  compose up -d`):
+
+  ```yaml
+  web:
+    image: ghcr.io/bonflow/bonflow-app-web:latest
+    restart: unless-stopped
+    ports:
+      - "9091:80"   # open http://<host>:9091/app/
+  ```
+
+  The app then runs on a different origin than the API, so set `BONFLOW_API_ALLOWED_ORIGINS`
+  on the server (e.g. `http://<host>:9091`).
+- **Copy:** if a volume is mounted at `/target`, the container copies the files into it and
+  exits. This is what the server's docker compose does with `COMPOSE_PROFILES=web` in `.env`
+  (the files land in the proxy's volume; see `docs/setup-caddy.md` in `bonflow-server`). Open
+  `https://<your-domain>/app/`; app and API then share one origin and the web app uses it as the
+  server address on its own (no input at the login).
+
+On any other static web server it has to be served under `/app/`; if it runs on another origin,
+set `BONFLOW_API_ALLOWED_ORIGINS` on the server.
 
 ## Status
 
