@@ -207,7 +207,16 @@ class _Contract {
   }
 
   /// A value with every property of [schema] filled in.
-  dynamic sample(Map<String, dynamic> schema) {
+  ///
+  /// Schemas may refer to themselves (a folder holds slots, a slot holds a folder). Such a
+  /// reference is expanded once more and then answered with null, so the sample stays finite
+  /// while the app still parses one level of nesting.
+  dynamic sample(Map<String, dynamic> schema, [List<String> expanding = const []]) {
+    final ref = schema[r'$ref'] as String?;
+    if (ref != null && expanding.where((e) => e == ref).length >= 2) {
+      return null;
+    }
+    final path = ref == null ? expanding : [...expanding, ref];
     final resolved = _resolve(schema);
     final enumValues = resolved['enum'] as List<dynamic>?;
     if (enumValues != null) {
@@ -219,10 +228,10 @@ class _Contract {
             (resolved['properties'] as Map<String, dynamic>?) ?? {};
         return {
           for (final e in properties.entries)
-            e.key: sample(e.value as Map<String, dynamic>),
+            e.key: sample(e.value as Map<String, dynamic>, path),
         };
       case 'array':
-        return [sample(resolved['items'] as Map<String, dynamic>)];
+        return [sample(resolved['items'] as Map<String, dynamic>, path)];
       case 'integer':
         return 1;
       case 'number':
